@@ -61,22 +61,29 @@ const obj = (value: unknown): Record<string, unknown> =>
 const rows = (value: unknown, max = MAX_RESULTS): unknown[] =>
   Array.isArray(value) ? value.slice(0, max) : [];
 const txt = (value: unknown, limit = 240): string =>
-  typeof value === 'string' ? value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, limit) : '';
+  typeof value === 'string'
+    ? value
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, limit)
+    : '';
 const date = (value: unknown): string | null => {
   // Himalayas returns Unix seconds; some older fixtures use milliseconds.
-  const millis = typeof value === 'number'
-    ? (value > 0 && value < 100_000_000_000 ? value * 1000 : value)
-    : typeof value === 'string' && value.trim()
-      ? Date.parse(value.trim())
-      : NaN;
+  const millis =
+    typeof value === 'number'
+      ? value > 0 && value < 100_000_000_000
+        ? value * 1000
+        : value
+      : typeof value === 'string' && value.trim()
+        ? Date.parse(value.trim())
+        : NaN;
   return Number.isFinite(millis) && millis >= 0 && millis <= 8.64e15
     ? new Date(millis).toISOString()
     : null;
 };
 const validId = (value: unknown, url: string) =>
-  typeof value === 'string' || typeof value === 'number'
-    ? String(value).slice(0, 180)
-    : url;
+  typeof value === 'string' || typeof value === 'number' ? String(value).slice(0, 180) : url;
 export function safeProviderUrl(value: unknown, allowedHost: string): string | null {
   if (
     typeof value !== 'string' ||
@@ -84,7 +91,8 @@ export function safeProviderUrl(value: unknown, allowedHost: string): string | n
     !value.trim() ||
     value !== value.trim() ||
     /[\u0000-\u001f\u007f]/.test(value)
-  ) return null;
+  )
+    return null;
   try {
     const url = new URL(value);
     if (
@@ -133,11 +141,7 @@ function lead(
     attributionLogoUrl,
   };
 }
-export function parseAdzuna(
-  payload: unknown,
-  market: string,
-  logoUrl: string,
-): SearchLead[] {
+export function parseAdzuna(payload: unknown, market: string, logoUrl: string): SearchLead[] {
   const domain = ADZUNA_MARKET_DOMAINS[market];
   if (!domain) return [];
   const homepage = 'https://www.' + domain;
@@ -226,11 +230,7 @@ export function parseJooble(payload: unknown): SearchLead[] {
     })
     .filter((job): job is SearchLead => job !== null);
 }
-async function requestJson(
-  url: URL,
-  init: RequestInit,
-  request: JsonFetch,
-): Promise<unknown> {
+async function requestJson(url: URL, init: RequestInit, request: JsonFetch): Promise<unknown> {
   const host = url.hostname;
   // Prevent accidental credential transmission to arbitrary URLs.
   if (
@@ -297,7 +297,11 @@ export async function fetchAdzuna(
     url.searchParams.set('results_per_page', '15');
     url.searchParams.set('what', query.q);
     if (query.location) url.searchParams.set('where', query.location);
-    const payload = await requestJson(url, { method: 'GET', headers: { Accept: 'application/json' } }, request);
+    const payload = await requestJson(
+      url,
+      { method: 'GET', headers: { Accept: 'application/json' } },
+      request,
+    );
     if (!Array.isArray(obj(payload).results)) throw new Error('UPSTREAM_ENVELOPE');
     const parsed = parseAdzuna(payload, market, credentials.logoUrl);
     if (rows(obj(payload).results).length && !parsed.length)
@@ -410,7 +414,8 @@ export function cachedHimalayas(value: unknown, now = Date.now()): SearchLead[] 
       (item.expiresAt !== null &&
         item.expiresAt !== undefined &&
         typeof item.expiresAt !== 'string')
-    ) return null;
+    )
+      return null;
     if (item.expiresAt !== null && item.expiresAt !== undefined) {
       const expires = Date.parse(item.expiresAt as string);
       if (!Number.isFinite(expires)) return null;

@@ -149,8 +149,8 @@ export function AuthForm({
               checked={termsAccepted}
               onChange={(event) => setTermsAccepted(event.target.checked)}
             />
-            I accept the <Link href="/terms">Terms</Link> and have
-            read the <Link href="/privacy">Privacy notice</Link>.
+            I accept the <Link href="/terms">Terms</Link> and have read the{' '}
+            <Link href="/privacy">Privacy notice</Link>.
           </label>
         )}
         <Button disabled={busy}>

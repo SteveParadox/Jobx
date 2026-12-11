@@ -3,7 +3,11 @@ import type { applications, employers, jobs } from '@/db/schema';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from './actions';
-import { EmployerAccessError, EmployerAccessGate, EmployerAccessLoading } from './employer-access-gate';
+import {
+  EmployerAccessError,
+  EmployerAccessGate,
+  EmployerAccessLoading,
+} from './employer-access-gate';
 import { MetricsPanel } from './metrics-panel';
 import { Button, Empty, Notice } from './ui';
 type Company = typeof employers.$inferSelect;

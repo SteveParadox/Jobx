@@ -71,9 +71,7 @@ test('invalid unsubscribe tokens never report success', async ({ request }) => {
   expect((await response.json()).error).toContain('invalid');
 });
 
-test('a forged unsubscribe link shows an error rather than a success notice', async ({
-  page,
-}) => {
+test('a forged unsubscribe link shows an error rather than a success notice', async ({ page }) => {
   await page.goto('/unsubscribe?token=forged-not-a-valid-alert-token-1234567890');
   await page.getByRole('button', { name: 'Unsubscribe from this alert' }).click();
   await expect(page.getByRole('alert')).toContainText('invalid or no longer available');
@@ -270,8 +268,8 @@ test('employer sign-in gate offers a styled entry and returns users to the works
     'background-color',
     'rgb(21, 61, 47)',
   );
-  const columnCount = await layout.evaluate((element) =>
-    getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
+  const columnCount = await layout.evaluate(
+    (element) => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
   );
   expect(columnCount).toBe(isMobile ? 1 : 2);
   await expect(page.getByRole('link', { name: 'Sign in to continue' })).toHaveAttribute(

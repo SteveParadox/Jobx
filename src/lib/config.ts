@@ -62,7 +62,12 @@ const schema = z.object({
   // Operators alone configure scheduled provider searches, disabled by default.
   JOB_AUTONOMOUS_PROVIDER_DISCOVERY_ENABLED: bool,
   JOB_AUTONOMOUS_PROVIDER_DISCOVERY_SEEDS: optional,
-  JOB_AUTONOMOUS_PROVIDER_DISCOVERY_INTERVAL_HOURS: z.coerce.number().int().min(6).max(168).default(24),
+  JOB_AUTONOMOUS_PROVIDER_DISCOVERY_INTERVAL_HOURS: z.coerce
+    .number()
+    .int()
+    .min(6)
+    .max(168)
+    .default(24),
 
   // Apify integration
   APIFY_TOKEN: optional,
@@ -74,7 +79,6 @@ const schema = z.object({
   JOB_DISCOVERY_ENABLED: bool,
   JOB_DISCOVERY_SEEDS: optional,
   JOB_DISCOVERY_INTERVAL_MINUTES: z.coerce.number().int().min(15).max(10080).default(60),
-
 });
 export const env = schema.parse(process.env);
 export const isProduction = env.APP_ENV === 'production';

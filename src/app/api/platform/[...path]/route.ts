@@ -35,7 +35,12 @@ import {
   verifyEmployer,
 } from '@/domain/jobs';
 import { searchJobs, suggestions } from '@/domain/search';
-import { listSavedExternalLeads, saveExternalLead, updateExternalLead, removeExternalLead } from '@/domain/external-leads';
+import {
+  listSavedExternalLeads,
+  saveExternalLead,
+  updateExternalLead,
+  removeExternalLead,
+} from '@/domain/external-leads';
 import { federatedSearch } from '@/domain/federated-search';
 import { registerSource, reviewSource, updateSource } from '@/domain/source-management';
 import { runConfiguredSeedDiscovery } from '@/domain/discovery/discovery-service';
@@ -183,9 +188,12 @@ async function handler(req: Request, context: { params: Promise<{ path: string[]
       return saveExternalLead(actor, data.token);
     }
     if (p[0] === 'external-leads' && p.length === 2 && method === 'PATCH') {
-      const data = await body(req, z.object({
-        status: z.enum(['saved', 'applied', 'interviewing', 'offer', 'rejected', 'closed']),
-      }));
+      const data = await body(
+        req,
+        z.object({
+          status: z.enum(['saved', 'applied', 'interviewing', 'offer', 'rejected', 'closed']),
+        }),
+      );
       return updateExternalLead(actor, uuid(p[1]), data.status);
     }
     if (p[0] === 'external-leads' && p.length === 2 && method === 'DELETE')
@@ -487,8 +495,16 @@ async function handler(req: Request, context: { params: Promise<{ path: string[]
             .orderBy(desc(s.discoveryCandidates.lastObservedAt))
             .limit(200),
           db.select().from(s.discoveryRuns).orderBy(desc(s.discoveryRuns.startedAt)).limit(50),
-          db.select().from(s.discoverySeedHealth).orderBy(desc(s.discoverySeedHealth.lastRunAt)).limit(100),
-          db.select().from(s.discoveryCandidateChanges).orderBy(desc(s.discoveryCandidateChanges.observedAt)).limit(100),
+          db
+            .select()
+            .from(s.discoverySeedHealth)
+            .orderBy(desc(s.discoverySeedHealth.lastRunAt))
+            .limit(100),
+          db
+            .select()
+            .from(s.discoveryCandidateChanges)
+            .orderBy(desc(s.discoveryCandidateChanges.observedAt))
+            .limit(100),
         ]);
         return {
           candidates,
@@ -500,18 +516,27 @@ async function handler(req: Request, context: { params: Promise<{ path: string[]
       }
       if (method === 'GET' && path === 'admin/external-discovery') {
         const [leads, runs] = await Promise.all([
-          db.select().from(s.externalDiscoveryLeads)
-            .orderBy(desc(s.externalDiscoveryLeads.lastSeenAt)).limit(150),
-          db.select().from(s.externalDiscoveryRuns)
-            .orderBy(desc(s.externalDiscoveryRuns.startedAt)).limit(30),
+          db
+            .select()
+            .from(s.externalDiscoveryLeads)
+            .orderBy(desc(s.externalDiscoveryLeads.lastSeenAt))
+            .limit(150),
+          db
+            .select()
+            .from(s.externalDiscoveryRuns)
+            .orderBy(desc(s.externalDiscoveryRuns.startedAt))
+            .limit(30),
         ]);
         return { leads, runs, enabled: env.JOB_AUTONOMOUS_PROVIDER_DISCOVERY_ENABLED };
       }
       if (method === 'PATCH' && p[1] === 'external-discovery' && p.length === 3) {
-        const data = await body(req, z.object({
-          state: z.enum(['reviewed', 'rejected']),
-          note: z.string().trim().min(10).max(2000),
-        }));
+        const data = await body(
+          req,
+          z.object({
+            state: z.enum(['reviewed', 'rejected']),
+            note: z.string().trim().min(10).max(2000),
+          }),
+        );
         return reviewExternalDiscoveryLead(actor, p[2], data.state, data.note);
       }
       if (method === 'POST' && path === 'admin/discovery/run') {
