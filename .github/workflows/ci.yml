@@ -72,6 +72,11 @@ jobs:
           test "$(file --mime-type -b /tmp/jobx-social.png)" = image/png
           curl --fail --silent http://localhost:3000/robots.txt | grep -q 'https://jobs.fixture.example/sitemap.xml'
           docker exec jobx-worker node --import tsx scripts/worker-health.ts
+          docker exec "${{ job.services.postgres.id }}" psql -U jobx -d jobx -c \
+            "select pg_terminate_backend(pid) from pg_stat_activity where datname='jobx' and state='idle' and pid<>pg_backend_pid()"
+          sleep 1
+          curl --fail --silent http://localhost:3000/api/ready
+          test "$(docker inspect --format '{{.State.Running}}' jobx-worker)" = true
       - name: Show container logs
         if: always()
         run: |
@@ -125,6 +130,12 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Start web and persistent worker
+        env:
+          # Browser tests intercept the social sign-in request; these are not live credentials.
+          GOOGLE_CLIENT_ID: fixture-ui-only
+          GOOGLE_CLIENT_SECRET: fixture-ui-only
+          GITHUB_CLIENT_ID: fixture-ui-only
+          GITHUB_CLIENT_SECRET: fixture-ui-only
         run: |
           npm run start > /tmp/careeratlas-web.log 2>&1 &
           npm run worker > /tmp/careeratlas-worker.log 2>&1 &

@@ -4,9 +4,11 @@ Run the Next.js web app, persistent BullMQ worker, PostgreSQL and Redis on one L
 
 ## Hosting choice
 
-Start with an x86-64 Ubuntu 24.04 LTS server with 4 vCPU, 8 GB RAM and at least 80 GB disk. An 8 GB Hetzner CX33 in Germany is a reasonable budget target when available. Hetzner's June 2026 price adjustment lists it at €8.49/month before tax and IPv4. Check current stock and the final checkout price; the cost-optimized range can be unavailable. This configuration also works on OVH, netcup or another Docker-capable VPS. A 4 GB server can run a small catalog with light ingestion but leaves less headroom for builds and imports. Native browser crawling is disabled in this setup.
+Start with an x86-64 Ubuntu 24.04 LTS server with 4 vCPU, 8 GB RAM and at least 75 GB disk. The recommended budget option is OVHcloud VPS-2 in a standard European datacentre: its Worldwide page advertises 4 vCores, 8 GB RAM, 75 GB NVMe, IPv4 and daily backup from $8.50/month. Confirm the billing term, tax, renewal price and checkout total before purchasing; an advertised starting price is not a month-to-month quote. Choose a standard datacentre, not a Local Zone: OVH's current Local Zone FAQ says Docker is unsupported there.
 
-Source: https://docs.hetzner.com/general/infrastructure-and-availability/price-adjustment/
+Hetzner CX33 is an alternative when available. Its June 2026 price adjustment lists €8.49/month before tax and IPv4, but the cost-optimized range currently has limited availability. This setup also works on netcup or another Docker-capable VPS. A 4 GB server can run a small catalog with light ingestion but leaves less headroom for builds and imports. Native browser crawling is disabled in this setup.
+
+Sources: https://www.ovhcloud.com/en/vps/ and https://docs.hetzner.com/general/infrastructure-and-availability/price-adjustment/
 
 You do not need separate paid web, database and Redis subscriptions. Budget separately for a domain, outgoing email, off-server backups and private object storage if enabling candidate uploads. All provider imports with usage charges are off by default. Free email/storage allowances depend on the provider and actual usage.
 
