@@ -1,8 +1,10 @@
 # Deployment
 
+For the recommended low-cost single-VPS deployment, use [PRODUCTION_VPS](PRODUCTION_VPS.md). It includes Caddy HTTPS, private persistent PostgreSQL/Redis, separate web/worker services, secret generation and a backup command. No paid infrastructure is provisioned by the repository.
+
 ## Topology
 
-Deploy Next.js to Vercel or the `web` Docker stage. Deploy the BullMQ worker to persistent compute using the `worker` Docker stage. Use managed PostgreSQL, persistent Redis (AOF/no-eviction), a private S3-compatible bucket and a configured email sender. Vercel does not host the persistent worker. `railway.worker.json` is supplied as a worker service configuration; verify its builder/target setting in the account before release.
+Deploy Next.js to Vercel or the `web` Docker stage. Deploy the BullMQ worker to persistent compute using the `worker` Docker stage or `Dockerfile.worker`. Use PostgreSQL, persistent Redis (AOF/no-eviction), a private S3-compatible bucket and a configured email sender. Vercel does not host the persistent worker. `railway.worker.json` points at the separate worker Dockerfile, avoiding unsupported Docker target selection. Railway's config-as-code format is deprecated for new setups; follow its current infrastructure-as-code documentation before provisioning a new service.
 
 ## Configure environments
 

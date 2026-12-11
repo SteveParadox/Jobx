@@ -9,7 +9,15 @@ import { SourceError } from '@/integrations/sources/contracts';
 let redis: Redis | undefined;
 export function getRedis() {
   if (!env.REDIS_URL) throw new AppError(503, 'Redis is not configured');
-  return (redis ??= new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1, connectTimeout: 3000 }));
+  if (!redis) {
+    redis = new Redis(env.REDIS_URL, {
+      maxRetriesPerRequest: 1,
+      connectTimeout: 3000,
+      commandTimeout: 5000,
+    });
+    redis.on('error', () => log('redis_connection_error'));
+  }
+  return redis;
 }
 export function sameOrigin(req: Request) {
   if (req.headers.get('origin') !== brand.url) throw new AppError(403, 'Invalid request origin');

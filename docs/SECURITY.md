@@ -1,5 +1,9 @@
 # Security, privacy and trust
 
+## Dependency maintenance
+
+Next.js and React are pinned to patched versions on their existing release lines. The lockfile updates XML parsing and development tooling dependencies. The `css-what` override selects 8.1 or newer to address selector parser/serializer advisories inherited through Cheerio. That release is ESM-only; Node 22.13+ is the supported baseline and ingestion adapter tests exercise the selector path. Recheck compatibility when upgrading Cheerio and remove the override when its own dependency range includes the patched release. Run `npm audit` during release preparation; a clean result covers known registry advisories, not a security certification.
+
 ## Implemented controls
 
 - Zod server validation; bounded streamed JSON/webhook/upload bodies.

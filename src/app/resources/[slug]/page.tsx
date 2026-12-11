@@ -2,15 +2,16 @@ import { getDb } from '@/db';
 import { editorial } from '@/db/schema';
 import { guides } from '@/domain/content';
 import { metadata } from '@/domain/seo';
-import { env } from '@/lib/config';
+import { brand, env } from '@/lib/config';
 import { and, eq } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 export const dynamic = 'force-dynamic';
-async function read(slug: string) {
+const read = cache(async (slug: string) => {
   if (guides[slug])
     return {
       ...guides[slug],
-      author: 'CareerAtlas editorial',
+      author: brand.name + ' editorial',
       updatedAt: new Date('2026-10-16T00:00:00Z'),
     };
   if (!env.DATABASE_URL) notFound();
@@ -20,7 +21,7 @@ async function read(slug: string) {
     .where(and(eq(editorial.slug, slug), eq(editorial.published, true)));
   if (!page) notFound();
   return page;
-}
+});
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const page = await read(slug);

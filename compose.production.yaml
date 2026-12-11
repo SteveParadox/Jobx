@@ -1,0 +1,118 @@
+name: jobx
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+x-app: &app
+  env_file: .env.production
+  environment:
+    APP_ENV: production
+    DEMO_MODE: 'false'
+    SITE_URL: https://${SITE_HOST:?Set SITE_HOST in .env.production}
+    DATABASE_URL: postgresql://jobx:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/jobx
+    DATABASE_SSL: 'false'
+    REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379
+    TRUSTED_PROXY_IP_HEADER: x-real-ip
+  restart: unless-stopped
+  init: true
+  logging: *logging
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      SITE_HOST: ${SITE_HOST:?Set SITE_HOST}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL}
+    ports: ['80:80', '443:443', '443:443/udp']
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web: { condition: service_healthy }
+    restart: unless-stopped
+    logging: *logging
+  web:
+    <<: *app
+    build:
+      context: .
+      target: web
+      args:
+        SITE_NAME: ${SITE_NAME:-Jobx}
+        SITE_URL: https://${SITE_HOST:?Set SITE_HOST}
+        BRAND_COLOR: ${BRAND_COLOR:-#123d32}
+    healthcheck:
+      # Liveness allows web rollout before the worker; monitor /api/ready separately.
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(5000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+  worker:
+    <<: *app
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    stop_grace_period: 90s
+    healthcheck:
+      test: ['CMD', 'node', '--import', 'tsx', 'scripts/worker-health.ts']
+      interval: 60s
+      timeout: 15s
+      start_period: 180s
+      retries: 3
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: jobx
+      POSTGRES_USER: jobx
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes: ['postgres-data:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U jobx -d jobx']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    logging: *logging
+  redis:
+    image: redis:7.4-alpine
+    command:
+      [
+        'redis-server',
+        '--appendonly',
+        'yes',
+        '--maxmemory',
+        '256mb',
+        '--maxmemory-policy',
+        'noeviction',
+        '--requirepass',
+        '${REDIS_PASSWORD:?Set REDIS_PASSWORD}',
+      ]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    volumes: ['redis-data:/data']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  postgres-data:
+  redis-data:
+  caddy-data:
+  caddy-config:

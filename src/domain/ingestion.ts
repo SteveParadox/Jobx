@@ -304,7 +304,9 @@ export async function syncSource(
                 source.permittedFields.includes('experience'))
             ) {
               const old = previous[key];
-              incoming[key] = old instanceof Date ? old.toISOString() : old;
+              // Database nulls represent absent optional input fields. Feeding
+              // them back into the input schema quarantines every later refresh.
+              incoming[key] = old instanceof Date ? old.toISOString() : (old ?? undefined);
             }
           }
           // Source metadata may change from remote to onsite/hybrid. Previous
@@ -420,7 +422,8 @@ export async function syncSource(
             (source.provider === 'manual_apify' &&
               job.status === 'pending' &&
               nextStatus === 'active') ||
-            (['closed', 'expired', 'paused'].includes(job.status) &&
+            ((['closed', 'paused'].includes(job.status) ||
+              (source.provider === 'manual_apify' && job.status === 'expired')) &&
               ['active', 'pending'].includes(nextStatus)))
             ? job.status
             : nextStatus;
