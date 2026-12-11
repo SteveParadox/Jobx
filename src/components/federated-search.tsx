@@ -86,8 +86,8 @@ export function FederatedSearch() {
         <div className="eyebrow">MULTI-SOURCE DISCOVERY</div>
         <h1>Search beyond a single job board.</h1>
         <p>
-          Browse the approved Jobx catalog alongside job API partners enabled by the operator.
-          No profile, industry, country, or remote-work assumption is applied automatically.
+          Browse the approved Jobx catalog alongside job API partners enabled by the operator. No
+          profile, industry, country, or remote-work assumption is applied automatically.
         </p>
       </div>
       <section className="panel">
@@ -98,7 +98,11 @@ export function FederatedSearch() {
               <input
                 disabled={busy}
                 value={q}
-                onChange={(e) => { setQ(e.target.value); setResult(null); setPage(1); }}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setResult(null);
+                  setPage(1);
+                }}
                 required
                 minLength={2}
                 maxLength={120}
@@ -110,14 +114,26 @@ export function FederatedSearch() {
               <input
                 disabled={busy}
                 value={location}
-                onChange={(e) => { setLocation(e.target.value); setResult(null); setPage(1); }}
+                onChange={(e) => {
+                  setLocation(e.target.value);
+                  setResult(null);
+                  setPage(1);
+                }}
                 maxLength={120}
                 placeholder="London, Nairobi, New York…"
               />
             </label>
             <label>
               Provider
-              <select disabled={busy} value={provider} onChange={(e) => { setProvider(e.target.value); setResult(null); setPage(1); }}>
+              <select
+                disabled={busy}
+                value={provider}
+                onChange={(e) => {
+                  setProvider(e.target.value);
+                  setResult(null);
+                  setPage(1);
+                }}
+              >
                 <option value="all">All configured providers</option>
                 <option value="jobx">Jobx approved listings</option>
                 <option value="himalayas">Himalayas (public remote-jobs API)</option>
@@ -128,7 +144,15 @@ export function FederatedSearch() {
             </label>
             <label>
               National API market (optional)
-              <select disabled={busy} value={market} onChange={(e) => { setMarket(e.target.value); setResult(null); setPage(1); }}>
+              <select
+                disabled={busy}
+                value={market}
+                onChange={(e) => {
+                  setMarket(e.target.value);
+                  setResult(null);
+                  setPage(1);
+                }}
+              >
                 <option value="">All operator-configured markets</option>
                 <option value="ng">Nigeria</option>
                 <option value="us">United States</option>
@@ -191,23 +215,29 @@ export function FederatedSearch() {
               type="checkbox"
               disabled={busy}
               checked={remoteOnly}
-              onChange={(e) => { setRemoteOnly(e.target.checked); setResult(null); setPage(1); }}
+              onChange={(e) => {
+                setRemoteOnly(e.target.checked);
+                setResult(null);
+                setPage(1);
+              }}
             />
             Remote-only (providers without a confirmed remote filter will be skipped)
           </label>
           <div className="row-actions">
-            <Button disabled={busy}>{busy ? 'Searching sources…' : 'Search configured sources'}</Button>
+            <Button disabled={busy}>
+              {busy ? 'Searching sources…' : 'Search configured sources'}
+            </Button>
             <Link className="button button-secondary" href="/jobs">
               Browse the public Jobx catalog
             </Link>
           </div>
         </form>
         <p style={{ marginTop: 16 }}>
-          Sign in is required to protect provider quotas. The location field applies to
-          external API providers; use the structured filters on
-          the public Jobx catalog page for catalog locations. Live partner APIs require separately
-          configured credentials and display rights. Some providers support only certain markets. Results are not guaranteed
-          open or eligible; check the original vacancy before applying.
+          Sign in is required to protect provider quotas. The location field applies to external API
+          providers; use the structured filters on the public Jobx catalog page for catalog
+          locations. Live partner APIs require separately configured credentials and display rights.
+          Some providers support only certain markets. Results are not guaranteed open or eligible;
+          check the original vacancy before applying.
         </p>
         {saveMessage && <Notice>{saveMessage}</Notice>}
         {error && (
@@ -226,7 +256,9 @@ export function FederatedSearch() {
             {result.providers.map((source) => (
               <div className="workspace-row" key={source.provider}>
                 <div>
-                  <strong>{source.provider === 'jobx' ? 'Jobx catalog' : source.provider.toUpperCase()}</strong>
+                  <strong>
+                    {source.provider === 'jobx' ? 'Jobx catalog' : source.provider.toUpperCase()}
+                  </strong>
                   <p>{source.note}</p>
                 </div>
                 <span className="pill">
@@ -237,14 +269,19 @@ export function FederatedSearch() {
             ))}
           </section>
           <section className="panel">
-            <h2>{result.items.length} result{result.items.length === 1 ? '' : 's'} from available sources</h2>
+            <h2>
+              {result.items.length} result{result.items.length === 1 ? '' : 's'} from available
+              sources
+            </h2>
             <div className="row-actions">
               <small>Provider search page {page}. Each source has its own result ordering.</small>
               <Button
                 type="button"
                 variant="secondary"
                 disabled={busy || page <= 1}
-                onClick={() => { void searchPage(page - 1); }}
+                onClick={() => {
+                  void searchPage(page - 1);
+                }}
               >
                 Previous
               </Button>
@@ -252,15 +289,17 @@ export function FederatedSearch() {
                 type="button"
                 variant="secondary"
                 disabled={busy || page >= 20 || result.items.length === 0}
-                onClick={() => { void searchPage(page + 1); }}
+                onClick={() => {
+                  void searchPage(page + 1);
+                }}
               >
                 Next page
               </Button>
             </div>
             {result.items.length === 0 ? (
               <Empty title="No results returned">
-                Broaden the query, select another provider, or configure the supported APIs.
-                An empty result here does not imply there are no jobs elsewhere.
+                Broaden the query, select another provider, or configure the supported APIs. An
+                empty result here does not imply there are no jobs elsewhere.
               </Empty>
             ) : (
               result.items.map((item) => (
@@ -276,32 +315,38 @@ export function FederatedSearch() {
                         {item.title}
                       </a>
                     </h3>
-                    <p>{item.company} · {item.location}</p>
+                    <p>
+                      {item.company} · {item.location}
+                    </p>
                     <small>Source: {item.providerName}</small>
                     {item.excerpt && <p>{item.excerpt}</p>}
                     <small>
                       {item.provenance === 'published_catalog'
                         ? 'Approved Jobx listing'
                         : 'External API lead; not independently verified by Jobx'}
-                      {item.postedAt ? ' · Reported ' + new Date(item.postedAt).toLocaleDateString() : ''}
+                      {item.postedAt
+                        ? ' · Reported ' + new Date(item.postedAt).toLocaleDateString()
+                        : ''}
                     </small>
-                    {item.provider === 'adzuna' && item.attributionLogoUrl && item.attributionUrl && (
-                      <div style={{ marginTop: 8, minHeight: 24 }}>
-                        <a href={item.attributionUrl} target="_blank" rel="noopener noreferrer">
-                          Jobs by
-                        </a>{' '}
-                        <a href={item.attributionUrl} target="_blank" rel="noopener noreferrer">
-                          {/* Use the official Adzuna image configured by the operator. */}
-                          <img
-                            src={item.attributionLogoUrl}
-                            width={116}
-                            height={23}
-                            style={{ minWidth: 116, minHeight: 23, verticalAlign: 'middle' }}
-                            alt="Adzuna"
-                          />
-                        </a>
-                      </div>
-                    )}
+                    {item.provider === 'adzuna' &&
+                      item.attributionLogoUrl &&
+                      item.attributionUrl && (
+                        <div style={{ marginTop: 8, minHeight: 24 }}>
+                          <a href={item.attributionUrl} target="_blank" rel="noopener noreferrer">
+                            Jobs by
+                          </a>{' '}
+                          <a href={item.attributionUrl} target="_blank" rel="noopener noreferrer">
+                            {/* Use the official Adzuna image configured by the operator. */}
+                            <img
+                              src={item.attributionLogoUrl}
+                              width={116}
+                              height={23}
+                              style={{ minWidth: 116, minHeight: 23, verticalAlign: 'middle' }}
+                              alt="Adzuna"
+                            />
+                          </a>
+                        </div>
+                      )}
                     {item.provider === 'himalayas' && item.attributionUrl && (
                       <p>
                         <a href={item.attributionUrl} target="_blank" rel="noopener noreferrer">
@@ -330,7 +375,11 @@ export function FederatedSearch() {
                       </Button>
                     )}
                     {item.provider === 'jooble' && item.attributionUrl && (
-                      <p><a href={item.attributionUrl} target="_blank" rel="noopener noreferrer">Jobs powered by Jooble</a></p>
+                      <p>
+                        <a href={item.attributionUrl} target="_blank" rel="noopener noreferrer">
+                          Jobs powered by Jooble
+                        </a>
+                      </p>
                     )}
                   </div>
                   <a
@@ -340,7 +389,9 @@ export function FederatedSearch() {
                       ? { target: '_blank', rel: 'noopener noreferrer' }
                       : {})}
                   >
-                    {item.provenance === 'published_catalog' ? 'View job →' : 'Review at provider →'}
+                    {item.provenance === 'published_catalog'
+                      ? 'View job →'
+                      : 'Review at provider →'}
                   </a>
                 </article>
               ))

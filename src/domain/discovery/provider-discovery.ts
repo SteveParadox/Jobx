@@ -10,12 +10,22 @@ import { digest } from '@/lib/security';
 import { and, eq, lt, notInArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
-export const autonomousDiscoverySeedSchema = z.array(z.object({
-  q: z.string().trim().min(2).max(120),
-  provider: z.enum(['usajobs', 'jooble']),
-  location: z.string().trim().max(120).default(''),
-  market: z.string().regex(/^[a-z]{2}$/).optional(),
-}).strict()).min(1).max(10);
+export const autonomousDiscoverySeedSchema = z
+  .array(
+    z
+      .object({
+        q: z.string().trim().min(2).max(120),
+        provider: z.enum(['usajobs', 'jooble']),
+        location: z.string().trim().max(120).default(''),
+        market: z
+          .string()
+          .regex(/^[a-z]{2}$/)
+          .optional(),
+      })
+      .strict(),
+  )
+  .min(1)
+  .max(10);
 
 export function configuredProviderDiscoverySeeds(input: string) {
   const seeds = autonomousDiscoverySeedSchema.parse(JSON.parse(input) as unknown);
@@ -23,7 +33,12 @@ export function configuredProviderDiscoverySeeds(input: string) {
   return seeds;
 }
 export function discoveryLeadFingerprint(item: {
-  provider: string; url: string; title: string; company: string; location: string; excerpt: string;
+  provider: string;
+  url: string;
+  title: string;
+  company: string;
+  location: string;
+  excerpt: string;
 }) {
   return {
     key: digest(item.provider + '\n' + item.url),
@@ -33,16 +48,18 @@ export function discoveryLeadFingerprint(item: {
 
 export async function purgeUnlicensedProviderDiscovery() {
   const db = getDb();
-  const permitted = ['usajobs','jooble'].filter(providerStorageAllowed);
-  if (!permitted.length)
-    await db.delete(s.externalDiscoveryLeads);
+  const permitted = ['usajobs', 'jooble'].filter(providerStorageAllowed);
+  if (!permitted.length) await db.delete(s.externalDiscoveryLeads);
   else
-    await db.delete(s.externalDiscoveryLeads)
+    await db
+      .delete(s.externalDiscoveryLeads)
       .where(notInArray(s.externalDiscoveryLeads.provider, permitted));
   // Keep only recent operational observations, not unlimited provider data.
-  await db.delete(s.externalDiscoveryLeads)
+  await db
+    .delete(s.externalDiscoveryLeads)
     .where(lt(s.externalDiscoveryLeads.lastSeenAt, new Date(Date.now() - 30 * 86400000)));
-  await db.delete(s.externalDiscoveryRuns)
+  await db
+    .delete(s.externalDiscoveryRuns)
     .where(lt(s.externalDiscoveryRuns.startedAt, new Date(Date.now() - 180 * 86400000)));
 }
 
@@ -51,25 +68,30 @@ export async function purgeUnlicensedProviderDiscovery() {
  * arbitrary internet crawl, employer creation or public job publication involved.
  */
 export async function runAutonomousProviderDiscovery(now = new Date()) {
-  if (!env.JOB_AUTONOMOUS_PROVIDER_DISCOVERY_ENABLED)
-    return { skipped: true, reason: 'disabled' };
+  if (!env.JOB_AUTONOMOUS_PROVIDER_DISCOVERY_ENABLED) return { skipped: true, reason: 'disabled' };
   if (!env.JOB_AUTONOMOUS_PROVIDER_DISCOVERY_SEEDS?.trim())
     return { skipped: true, reason: 'no_provider_seeds' };
   const seeds = configuredProviderDiscoverySeeds(env.JOB_AUTONOMOUS_PROVIDER_DISCOVERY_SEEDS);
   const db = getDb();
   const start = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(51704033)`);
-    await tx.update(s.externalDiscoveryRuns)
+    await tx
+      .update(s.externalDiscoveryRuns)
       .set({ status: 'failed', error: 'Stale worker run expired', finishedAt: now })
-      .where(and(
-        eq(s.externalDiscoveryRuns.status, 'running'),
-        lt(s.externalDiscoveryRuns.startedAt, new Date(now.getTime() - 60 * 60000)),
-      ));
-    const [running] = await tx.select({ id: s.externalDiscoveryRuns.id })
+      .where(
+        and(
+          eq(s.externalDiscoveryRuns.status, 'running'),
+          lt(s.externalDiscoveryRuns.startedAt, new Date(now.getTime() - 60 * 60000)),
+        ),
+      );
+    const [running] = await tx
+      .select({ id: s.externalDiscoveryRuns.id })
       .from(s.externalDiscoveryRuns)
-      .where(eq(s.externalDiscoveryRuns.status, 'running')).limit(1);
+      .where(eq(s.externalDiscoveryRuns.status, 'running'))
+      .limit(1);
     if (running) return { skipped: true as const, reason: 'already_running' };
-    const [run] = await tx.insert(s.externalDiscoveryRuns)
+    const [run] = await tx
+      .insert(s.externalDiscoveryRuns)
       .values({ status: 'running', queries: seeds.length, startedAt: now })
       .returning({ id: s.externalDiscoveryRuns.id });
     return { run };
@@ -100,36 +122,44 @@ export async function runAutonomousProviderDiscovery(now = new Date()) {
         }
         // Only provider-licensed leads, never existing public Jobx postings.
         for (const item of result.items.slice(0, 30)) {
-          if (item.provenance !== 'external_api' || item.provider !== seed.provider)
-            continue;
+          if (item.provenance !== 'external_api' || item.provider !== seed.provider) continue;
           const fingerprints = discoveryLeadFingerprint(item);
           await db.transaction(async (tx) => {
-            const [current] = await tx.select({
-              leadKey: s.externalDiscoveryLeads.leadKey,
-              contentFingerprint: s.externalDiscoveryLeads.contentFingerprint,
-              state: s.externalDiscoveryLeads.state,
-            }).from(s.externalDiscoveryLeads)
+            const [current] = await tx
+              .select({
+                leadKey: s.externalDiscoveryLeads.leadKey,
+                contentFingerprint: s.externalDiscoveryLeads.contentFingerprint,
+                state: s.externalDiscoveryLeads.state,
+              })
+              .from(s.externalDiscoveryLeads)
               .where(eq(s.externalDiscoveryLeads.leadKey, fingerprints.key))
               .for('update');
             const changed = Boolean(current && current.contentFingerprint !== fingerprints.content);
             if (current) {
-              await tx.update(s.externalDiscoveryLeads).set({
-                title: item.title,
-                company: item.company,
-                location: item.location,
-                searchQuery: seed.q,
-                contentFingerprint: fingerprints.content,
-                lastSeenAt: now,
-                ...(changed ? {
-                  lastChangedAt: now,
-                  ...(current.state === 'rejected' ? {} : {
-                    state: 'pending',
-                    reviewedAt: null,
-                    reviewedBy: null,
-                    reviewNote: null,
-                  }),
-                } : {}),
-              }).where(eq(s.externalDiscoveryLeads.leadKey, fingerprints.key));
+              await tx
+                .update(s.externalDiscoveryLeads)
+                .set({
+                  title: item.title,
+                  company: item.company,
+                  location: item.location,
+                  searchQuery: seed.q,
+                  contentFingerprint: fingerprints.content,
+                  lastSeenAt: now,
+                  ...(changed
+                    ? {
+                        lastChangedAt: now,
+                        ...(current.state === 'rejected'
+                          ? {}
+                          : {
+                              state: 'pending',
+                              reviewedAt: null,
+                              reviewedBy: null,
+                              reviewNote: null,
+                            }),
+                      }
+                    : {}),
+                })
+                .where(eq(s.externalDiscoveryLeads.leadKey, fingerprints.key));
               if (changed) updated++;
             } else {
               await tx.insert(s.externalDiscoveryLeads).values({
@@ -155,17 +185,30 @@ export async function runAutonomousProviderDiscovery(now = new Date()) {
         failures++;
       }
     }
-    await db.update(s.externalDiscoveryRuns).set({
-      status: failures ? 'partial' : 'completed',
-      found, updated, failures, finishedAt: new Date(),
-      error: failures ? 'Some sources unavailable or not licensed; review settings' : null,
-    }).where(eq(s.externalDiscoveryRuns.id, runId));
+    await db
+      .update(s.externalDiscoveryRuns)
+      .set({
+        status: failures ? 'partial' : 'completed',
+        found,
+        updated,
+        failures,
+        finishedAt: new Date(),
+        error: failures ? 'Some sources unavailable or not licensed; review settings' : null,
+      })
+      .where(eq(s.externalDiscoveryRuns.id, runId));
     return { runId, status: failures ? 'partial' : 'completed', found, updated, failures };
   } catch {
-    await db.update(s.externalDiscoveryRuns).set({
-      status: 'failed', found, updated, failures,
-      error: 'Provider discovery processing failed', finishedAt: new Date(),
-    }).where(eq(s.externalDiscoveryRuns.id, runId));
+    await db
+      .update(s.externalDiscoveryRuns)
+      .set({
+        status: 'failed',
+        found,
+        updated,
+        failures,
+        error: 'Provider discovery processing failed',
+        finishedAt: new Date(),
+      })
+      .where(eq(s.externalDiscoveryRuns.id, runId));
     throw new Error('Provider discovery processing failed');
   }
 }
@@ -180,10 +223,10 @@ export async function reviewExternalDiscoveryLead(
   admin(actor);
   if (note.trim().length < 10 || note.length > 2000)
     throw new AppError(400, 'A documented review reason is required');
-  if (!/^[a-f0-9]{64}$/.test(key))
-    throw new AppError(400, 'Invalid lead identity');
+  if (!/^[a-f0-9]{64}$/.test(key)) throw new AppError(400, 'Invalid lead identity');
   return getDb().transaction(async (tx) => {
-    const [row] = await tx.update(s.externalDiscoveryLeads)
+    const [row] = await tx
+      .update(s.externalDiscoveryLeads)
       .set({ state, reviewedAt: new Date(), reviewedBy: actor.id, reviewNote: note })
       .where(eq(s.externalDiscoveryLeads.leadKey, key))
       .returning({ leadKey: s.externalDiscoveryLeads.leadKey });

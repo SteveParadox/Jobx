@@ -104,13 +104,21 @@ export const jobSchema = z
         message: 'External applications need an HTTPS destination',
         path: ['applyUrl'],
       });
-    if (v.workplace === 'remote' && v.remoteEligibility === 'restricted' && v.remoteCountries.length === 0)
+    if (
+      v.workplace === 'remote' &&
+      v.remoteEligibility === 'restricted' &&
+      v.remoteCountries.length === 0
+    )
       c.addIssue({
         code: 'custom',
         message: 'Country-restricted remote roles require explicit eligible countries',
         path: ['remoteCountries'],
       });
-    if (v.workplace === 'remote' && v.remoteEligibility === 'worldwide' && v.remoteCountries.length > 0)
+    if (
+      v.workplace === 'remote' &&
+      v.remoteEligibility === 'worldwide' &&
+      v.remoteCountries.length > 0
+    )
       c.addIssue({
         code: 'custom',
         message: 'Worldwide eligibility must not include country restrictions',

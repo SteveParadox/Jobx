@@ -22,6 +22,7 @@ No autonomous discovery run imports or publishes jobs.
 ## Source health and identity review
 
 Migration `0012_discovery_observability` adds:
+
 - `discovery_seed_health` with hashed seed identity, hostname, successes,
   failures, latest counts, and last observation/health status.
 - `discovery_candidate_changes` with first-seen and identity-change events.
@@ -43,6 +44,7 @@ leases, retries, run history, failure counts, and source-owner revocation.
 ## Candidate experience
 
 Migration `0013_external_lead_bookmarks` adds:
+
 - `personalization_enabled` on candidate preferences, false by default.
   Candidate Dashboard → Privacy controls profile-based matching.
   Profiles are never sent to external search APIs by this feature.
@@ -71,6 +73,7 @@ rights. External alerts remain a separate gated capability.
 ## Staging verification checklist
 
 Before merging/deploying:
+
 1. Back up and migrate a disposable PostgreSQL copy through `0013`.
 2. `npm ci && npm run format:check && npm run typecheck && npm run lint`.
 3. Run `npm test`, including the SmartRecruiters and external lead tests.
@@ -87,7 +90,6 @@ Before merging/deploying:
 Operator credentials, active source permissions and paid aggregator licenses
 were **not** created or enabled by repository changes.
 
-
 ## Recurring authorized provider discovery
 
 Migration `0014_external_provider_discovery` adds two **operator-only** tables:
@@ -103,8 +105,8 @@ operator-approved search descriptors, e.g.:
 
 ```json
 [
-  {"q":"accountant","provider":"jooble","location":"Lagos","market":"ng"},
-  {"q":"public health","provider":"usajobs","location":"Boston","market":"us"}
+  { "q": "accountant", "provider": "jooble", "location": "Lagos", "market": "ng" },
+  { "q": "public health", "provider": "usajobs", "location": "Boston", "market": "us" }
 ]
 ```
 

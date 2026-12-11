@@ -1,5 +1,7 @@
 # Testing
 
+CI's browser server supplies fixture-only Google/GitHub configuration so the social-login UI tests run. Those tests intercept the auth request and verify login, signup and consent behavior; they do not authenticate against a real provider. Unsubscribe assertions are scoped to the main content so Next.js's route-announcement live region cannot be mistaken for an application error. Employer drafts use unique titles to isolate desktop/mobile runs.
+
 ## Local checks without infrastructure
 
 ```bash

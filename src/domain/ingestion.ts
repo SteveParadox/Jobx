@@ -219,9 +219,9 @@ export async function syncSource(
         const slug = `${slugify(company.name).slice(0, 60)}-${digest(
           `${company.name}|${company.website}`,
         ).slice(0, 8)}`;
-        const expected = 'apify_' + digest(
-          [options.apifyActorId!.trim(), slug, company.website].join('|'),
-        ).slice(0, 40);
+        const expected =
+          'apify_' +
+          digest([options.apifyActorId!.trim(), slug, company.website].join('|')).slice(0, 40);
         if (source.boardToken !== expected)
           throw new SourceError(
             'SNAPSHOT_ORIGIN',
@@ -269,25 +269,44 @@ export async function syncSource(
           const incoming = d as unknown as Record<string, unknown>;
           const previous = job as unknown as Record<string, unknown>;
           for (const key of [
-            'locationLabel', 'country', 'region', 'city', 'workplace',
-            'remoteCountries', 'remoteEligibility', 'employmentType', 'category',
-            'seniority', 'skills', 'experienceMin', 'education', 'visaSponsorship',
-            'salaryMin', 'salaryMax', 'currency', 'salaryPeriod', 'vacancyCount',
-            'originalPostedAt', 'expiresAt',
+            'locationLabel',
+            'country',
+            'region',
+            'city',
+            'workplace',
+            'remoteCountries',
+            'remoteEligibility',
+            'employmentType',
+            'category',
+            'seniority',
+            'skills',
+            'experienceMin',
+            'education',
+            'visaSponsorship',
+            'salaryMin',
+            'salaryMax',
+            'currency',
+            'salaryPeriod',
+            'vacancyCount',
+            'originalPostedAt',
+            'expiresAt',
           ]) {
-            if (!row.fieldPresence.includes(key) && (
-              !['salaryMin', 'salaryMax', 'currency', 'salaryPeriod'].includes(key) || source.permittedFields.includes('salary')
-            ) && (
-              !['expiresAt', 'originalPostedAt'].includes(key) || source.permittedFields.includes('date')
-            ) && (
-              key !== 'skills' || source.permittedFields.includes('skills')
-            ) && (
-              !['vacancyCount', 'employmentType', 'visaSponsorship'].includes(key) || source.permittedFields.includes('employment')
-            ) && (
-              !['experienceMin', 'seniority', 'education'].includes(key) || source.permittedFields.includes('experience')
-            )) {
+            if (
+              !row.fieldPresence.includes(key) &&
+              (!['salaryMin', 'salaryMax', 'currency', 'salaryPeriod'].includes(key) ||
+                source.permittedFields.includes('salary')) &&
+              (!['expiresAt', 'originalPostedAt'].includes(key) ||
+                source.permittedFields.includes('date')) &&
+              (key !== 'skills' || source.permittedFields.includes('skills')) &&
+              (!['vacancyCount', 'employmentType', 'visaSponsorship'].includes(key) ||
+                source.permittedFields.includes('employment')) &&
+              (!['experienceMin', 'seniority', 'education'].includes(key) ||
+                source.permittedFields.includes('experience'))
+            ) {
               const old = previous[key];
-              incoming[key] = old instanceof Date ? old.toISOString() : old;
+              // Database nulls represent absent optional input fields. Feeding
+              // them back into the input schema quarantines every later refresh.
+              incoming[key] = old instanceof Date ? old.toISOString() : (old ?? undefined);
             }
           }
           // Source metadata may change from remote to onsite/hybrid. Previous
@@ -395,13 +414,19 @@ export async function syncSource(
                 : publish
                   ? 'active'
                   : 'pending';
-        const effectiveStatus = job && (
-          job.status === 'rejected' ||
-          // Previously pending Apify jobs require an explicit admin publish.
-          // Resubmission after rejection/pause must not bypass human review.
-          (source.provider === 'manual_apify' && job.status === 'pending' && nextStatus === 'active') ||
-          (['closed', 'expired', 'paused'].includes(job.status) && ['active', 'pending'].includes(nextStatus))
-        ) ? job.status : nextStatus;
+        const effectiveStatus =
+          job &&
+          (job.status === 'rejected' ||
+            // Previously pending Apify jobs require an explicit admin publish.
+            // Resubmission after rejection/pause must not bypass human review.
+            (source.provider === 'manual_apify' &&
+              job.status === 'pending' &&
+              nextStatus === 'active') ||
+            ((['closed', 'paused'].includes(job.status) ||
+              (source.provider === 'manual_apify' && job.status === 'expired')) &&
+              ['active', 'pending'].includes(nextStatus)))
+            ? job.status
+            : nextStatus;
         const values = {
           title: d.title,
           descriptionHtml: html,
@@ -412,7 +437,9 @@ export async function syncSource(
           city: d.city ?? null,
           workplace: d.workplace,
           remoteCountries: d.remoteCountries,
-          remoteEligibility: d.remoteEligibility ?? (d.workplace === 'remote' && d.remoteCountries.length > 0 ? 'restricted' : 'unknown'),
+          remoteEligibility:
+            d.remoteEligibility ??
+            (d.workplace === 'remote' && d.remoteCountries.length > 0 ? 'restricted' : 'unknown'),
           employmentType: d.employmentType ?? null,
           category: d.category ?? null,
           seniority: d.seniority ?? null,
@@ -469,9 +496,7 @@ export async function syncSource(
               originalPostedAt:
                 job.originalPostedAt ?? (d.originalPostedAt ? new Date(d.originalPostedAt) : null),
               publishedAt: status === 'active' ? (job.publishedAt ?? now) : job.publishedAt,
-              closedAt: ['closed', 'expired'].includes(status)
-                ? (job.closedAt ?? now)
-                : null,
+              closedAt: ['closed', 'expired'].includes(status) ? (job.closedAt ?? now) : null,
             })
             .where(eq(s.jobs.id, job.id))
             .returning();

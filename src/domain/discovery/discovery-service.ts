@@ -41,9 +41,9 @@ export async function runConfiguredSeedDiscovery(
     .delete(s.sourceHostBudgets)
     .where(lt(s.sourceHostBudgets.nextRequestAt, hostBudgetRetentionCutoff));
   // Compact operational observations; security/moderation audit remains separate.
-  await db.delete(s.discoveryCandidateChanges).where(
-    lt(s.discoveryCandidateChanges.observedAt, new Date(now.getTime() - 180 * 86400000)),
-  );
+  await db
+    .delete(s.discoveryCandidateChanges)
+    .where(lt(s.discoveryCandidateChanges.observedAt, new Date(now.getTime() - 180 * 86400000)));
 
   // Serialize the check-and-create section across all workers sharing PostgreSQL.
   // The transaction-scoped lock is released after the new running row is committed.
@@ -117,8 +117,13 @@ export async function runConfiguredSeedDiscovery(
       } catch (error) {
         signal.throwIfAborted();
         rejected++;
-        await recordSeedHealth(seed, false, now, 0,
-          error instanceof Error ? error.message.slice(0, 250) : 'Discovery request failed');
+        await recordSeedHealth(
+          seed,
+          false,
+          now,
+          0,
+          error instanceof Error ? error.message.slice(0, 250) : 'Discovery request failed',
+        );
         log('discovery_seed_rejected', {
           runId: run.id,
           hostname: safeHostname(seed),
@@ -151,10 +156,11 @@ export async function runConfiguredSeedDiscovery(
             .where(eq(s.discoveryCandidates.canonicalUrl, candidate.canonicalUrl))
             .limit(1);
           const incoming = candidate.evidence[0];
-          const identityChanged = Boolean(existing && (
-            existing.provider !== candidate.provider ||
-            existing.boardToken !== candidate.boardToken
-          ));
+          const identityChanged = Boolean(
+            existing &&
+            (existing.provider !== candidate.provider ||
+              existing.boardToken !== candidate.boardToken),
+          );
           const reopen = identityChanged && existing?.state !== 'REJECTED';
           const [persisted] = await tx
             .insert(s.discoveryCandidates)
@@ -292,32 +298,35 @@ async function recordSeedHealth(
 ) {
   const db = getDb();
   const seedKey = digest(seed);
-  await db.insert(s.discoverySeedHealth).values({
-    seedKey,
-    hostname: safeHostname(seed),
-    status: success ? 'healthy' : 'degraded',
-    successCount: success ? 1 : 0,
-    failureCount: success ? 0 : 1,
-    consecutiveFailures: success ? 0 : 1,
-    candidatesLastRun: count,
-    lastRunAt: when,
-    lastSuccessAt: success ? when : null,
-    lastFailureAt: success ? null : when,
-    lastError: error ?? null,
-    updatedAt: when,
-  }).onConflictDoUpdate({
-    target: s.discoverySeedHealth.seedKey,
-    set: {
-      status: success ? 'healthy' : 'degraded',
+  await db
+    .insert(s.discoverySeedHealth)
+    .values({
+      seedKey,
       hostname: safeHostname(seed),
-      successCount: sql`${s.discoverySeedHealth.successCount} + ${success ? 1 : 0}`,
-      failureCount: sql`${s.discoverySeedHealth.failureCount} + ${success ? 0 : 1}`,
-      consecutiveFailures: success ? 0 : sql`${s.discoverySeedHealth.consecutiveFailures} + 1`,
+      status: success ? 'healthy' : 'degraded',
+      successCount: success ? 1 : 0,
+      failureCount: success ? 0 : 1,
+      consecutiveFailures: success ? 0 : 1,
       candidatesLastRun: count,
       lastRunAt: when,
-      ...(success ? { lastSuccessAt: when } : { lastFailureAt: when }),
+      lastSuccessAt: success ? when : null,
+      lastFailureAt: success ? null : when,
       lastError: error ?? null,
       updatedAt: when,
-    },
-  });
+    })
+    .onConflictDoUpdate({
+      target: s.discoverySeedHealth.seedKey,
+      set: {
+        status: success ? 'healthy' : 'degraded',
+        hostname: safeHostname(seed),
+        successCount: sql`${s.discoverySeedHealth.successCount} + ${success ? 1 : 0}`,
+        failureCount: sql`${s.discoverySeedHealth.failureCount} + ${success ? 0 : 1}`,
+        consecutiveFailures: success ? 0 : sql`${s.discoverySeedHealth.consecutiveFailures} + 1`,
+        candidatesLastRun: count,
+        lastRunAt: when,
+        ...(success ? { lastSuccessAt: when } : { lastFailureAt: when }),
+        lastError: error ?? null,
+        updatedAt: when,
+      },
+    });
 }

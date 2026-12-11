@@ -21,7 +21,6 @@ try {
   let cursor: string | null = null;
   let reviewed = 0;
   for (;;) {
-
     const rows: InventoryRow[] = await db
       .select({
         jobId: s.jobs.id,
@@ -59,7 +58,8 @@ try {
     cursor = last.jobId;
   }
   console.error(
-    'Reviewed ' + reviewed +
+    'Reviewed ' +
+      reviewed +
       ' unowned external jobs. These are not necessarily Apify imports. No data changed.',
   );
 } finally {

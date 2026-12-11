@@ -7,6 +7,81 @@ on:
 permissions:
   contents: read
 jobs:
+  containers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: jobx
+          POSTGRES_USER: jobx
+          POSTGRES_PASSWORD: container-fixture-only
+        ports: [5432:5432]
+        options: --health-cmd "pg_isready -U jobx" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7.4
+        ports: [6379:6379]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      APP_ENV: production
+      SITE_NAME: Jobx Smoke
+      SITE_URL: https://jobs.fixture.example
+      TRUSTED_PROXY_IP_HEADER: x-real-ip
+      DATABASE_URL: postgresql://jobx:container-fixture-only@localhost:5432/jobx
+      REDIS_URL: redis://localhost:6379
+      EMAIL_TRANSPORT: resend
+      EMAIL_FROM: Jobs <jobs@fixture.example>
+      RESEND_API_KEY: fixture-not-used-for-email
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate production Compose and HTTPS configuration
+        run: |
+          node scripts/setup-production.mjs jobs.fixture.example owner@fixture.example
+          docker compose --env-file .env.production -f compose.production.yaml config --quiet
+          rm .env.production
+          docker run --rm -e SITE_HOST=jobs.fixture.example -e ACME_EMAIL=owner@fixture.example \
+            -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Build default web image and worker image
+        run: |
+          docker build -t jobx-web .
+          docker build -f Dockerfile.worker -t jobx-worker .
+      - name: Migrate and run production containers
+        run: |
+          export AUTH_SECRET="$(openssl rand -hex 48)"
+          runapp() {
+            docker run --network host -e APP_ENV -e SITE_NAME -e SITE_URL -e TRUSTED_PROXY_IP_HEADER \
+              -e DATABASE_URL -e REDIS_URL -e AUTH_SECRET -e EMAIL_TRANSPORT -e EMAIL_FROM \
+              -e RESEND_API_KEY "$@"
+          }
+          runapp --rm jobx-worker npm run db:migrate
+          runapp --rm jobx-worker npm run validate:env -- --connect
+          runapp -d --name jobx-worker jobx-worker
+          runapp -d --name jobx-web jobx-web
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://localhost:3000/api/ready; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://localhost:3000/api/ready
+          curl --fail --silent http://localhost:3000/ > /tmp/jobx-home.html
+          grep -q 'Jobx Smoke' /tmp/jobx-home.html
+          grep -q 'https://jobs.fixture.example/social-image' /tmp/jobx-home.html
+          curl --fail --silent http://localhost:3000/social-image -o /tmp/jobx-social.png
+          test "$(file --mime-type -b /tmp/jobx-social.png)" = image/png
+          curl --fail --silent http://localhost:3000/robots.txt | grep -q 'https://jobs.fixture.example/sitemap.xml'
+          docker exec jobx-worker node --import tsx scripts/worker-health.ts
+          docker exec "${{ job.services.postgres.id }}" psql -U jobx -d jobx -c \
+            "select pg_terminate_backend(pid) from pg_stat_activity where datname='jobx' and state='idle' and pid<>pg_backend_pid()"
+          sleep 1
+          curl --fail --silent http://localhost:3000/api/ready
+          test "$(docker inspect --format '{{.State.Running}}' jobx-worker)" = true
+      - name: Show container logs
+        if: always()
+        run: |
+          docker logs jobx-web 2>&1 || true
+          docker logs jobx-worker 2>&1 || true
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -55,6 +130,12 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Start web and persistent worker
+        env:
+          # Browser tests intercept the social sign-in request; these are not live credentials.
+          GOOGLE_CLIENT_ID: fixture-ui-only
+          GOOGLE_CLIENT_SECRET: fixture-ui-only
+          GITHUB_CLIENT_ID: fixture-ui-only
+          GITHUB_CLIENT_SECRET: fixture-ui-only
         run: |
           npm run start > /tmp/careeratlas-web.log 2>&1 &
           npm run worker > /tmp/careeratlas-worker.log 2>&1 &

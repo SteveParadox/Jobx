@@ -60,7 +60,12 @@ describe('JobPosting generation', () => {
     expect(schema).not.toHaveProperty('directApply');
   });
   it('uses remote eligibility only for fully remote work', () => {
-    const remote = jobSchema({ ...fixture, workplace: 'remote', remoteCountries: ['NG', 'GB'], remoteEligibility: 'restricted' })!;
+    const remote = jobSchema({
+      ...fixture,
+      workplace: 'remote',
+      remoteCountries: ['NG', 'GB'],
+      remoteEligibility: 'restricted',
+    })!;
     expect(remote).toHaveProperty('jobLocationType', 'TELECOMMUTE');
     expect(remote).toHaveProperty('applicantLocationRequirements');
     expect(remote).not.toHaveProperty('jobLocation');
@@ -72,8 +77,20 @@ describe('JobPosting generation', () => {
     expect(jobSchema({ ...fixture, status })).toBeNull(),
   );
   it('does not infer worldwide eligibility from an unknown remote location', () => {
-    expect(jobSchema({ ...fixture, workplace: 'remote', remoteEligibility: 'unknown', remoteCountries: [] })).toBeNull();
-    const worldwide = jobSchema({ ...fixture, workplace: 'remote', remoteEligibility: 'worldwide', remoteCountries: [] })!;
+    expect(
+      jobSchema({
+        ...fixture,
+        workplace: 'remote',
+        remoteEligibility: 'unknown',
+        remoteCountries: [],
+      }),
+    ).toBeNull();
+    const worldwide = jobSchema({
+      ...fixture,
+      workplace: 'remote',
+      remoteEligibility: 'worldwide',
+      remoteCountries: [],
+    })!;
     expect(worldwide).toHaveProperty('jobLocationType', 'TELECOMMUTE');
     expect(worldwide).not.toHaveProperty('applicantLocationRequirements');
   });

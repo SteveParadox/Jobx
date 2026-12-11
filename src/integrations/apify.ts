@@ -203,11 +203,7 @@ function mapItem(item: Record<string, unknown>): Candidate | { skip: string } {
   }
   const name = text(item.organization) || text(item.org_linkedin_name);
   if (!name) return { skip: 'missing organization name' };
-  const website = safeUrl(
-    item.org_linkedin_website,
-    item.domain_derived,
-    item.organization_url,
-  );
+  const website = safeUrl(item.org_linkedin_website, item.domain_derived, item.organization_url);
   if (!website) return { skip: 'missing employer website' };
   if (item.is_active === false || ['closed', 'expired'].includes(text(item.status).toLowerCase()))
     feed.linkStatus = 'gone';
@@ -310,14 +306,21 @@ export async function importApifyJobs(
       .from(s.sources)
       .innerJoin(s.employers, eq(s.sources.employerId, s.employers.id))
       .where(eq(s.sources.provider, 'manual_apify'));
-    if (!approved.some(({ source, employer }) =>
-      source.enabled &&
-      sourceApproved(source) &&
-      source.boardToken ===
-        apifyBoardToken(actorId, apifyEmployerSlug(employer.name, employer.website), employer.website) &&
-      !employer.disabled &&
-      employer.verificationStatus === 'verified'
-    )) {
+    if (
+      !approved.some(
+        ({ source, employer }) =>
+          source.enabled &&
+          sourceApproved(source) &&
+          source.boardToken ===
+            apifyBoardToken(
+              actorId,
+              apifyEmployerSlug(employer.name, employer.website),
+              employer.website,
+            ) &&
+          !employer.disabled &&
+          employer.verificationStatus === 'verified',
+      )
+    ) {
       logger('SKIP Apify actor execution: no enabled approved source for a verified employer');
       return {
         fetched: 0,
@@ -345,9 +348,13 @@ export async function importApifyJobs(
   if (options.dryRun) {
     for (const candidate of candidates)
       logger(
-        'READY ' + candidate.employer.name + ' | ' + candidate.feed.data.title +
-        ' | source board token ' + apifyBoardToken(actorId, candidate.employer.slug, candidate.employer.website) +
-        ' | registration and approval required',
+        'READY ' +
+          candidate.employer.name +
+          ' | ' +
+          candidate.feed.data.title +
+          ' | source board token ' +
+          apifyBoardToken(actorId, candidate.employer.slug, candidate.employer.website) +
+          ' | registration and approval required',
       );
     return {
       fetched: items.length,
@@ -383,7 +390,12 @@ export async function importApifyJobs(
       !sourceApproved(registration.source)
     ) {
       awaitingApproval++;
-      logger('REVIEW ' + candidate.employer.name + ': no enabled, verified, approved Apify source for ' + token);
+      logger(
+        'REVIEW ' +
+          candidate.employer.name +
+          ': no enabled, verified, approved Apify source for ' +
+          token,
+      );
       continue;
     }
     const row: FeedJob = {
@@ -440,9 +452,7 @@ export async function importApifyJobs(
           ? ['seniority', 'experienceMin']
           : []),
         ...(Object.hasOwn(candidate.raw, 'ai_education') ? ['education'] : []),
-        ...(Object.hasOwn(candidate.raw, 'ai_visa_sponsorship')
-          ? ['visaSponsorship']
-          : []),
+        ...(Object.hasOwn(candidate.raw, 'ai_visa_sponsorship') ? ['visaSponsorship'] : []),
         ...(Object.hasOwn(candidate.raw, 'ai_vacancies') ||
         Object.hasOwn(candidate.raw, 'vacancy_count')
           ? ['vacancyCount']
@@ -467,11 +477,18 @@ export async function importApifyJobs(
     quarantined += result.quarantined;
     protectedJobs += result.protected;
     // Rejected and protected rows are not successful existing-job refreshes.
-    existing += Math.max(
-      0,
-      result.count - result.imported - result.quarantined - result.protected,
+    existing += Math.max(0, result.count - result.imported - result.quarantined - result.protected);
+    logger(
+      'SYNC ' +
+        sourceId +
+        ': ' +
+        result.imported +
+        ' created, ' +
+        result.updated +
+        ' updated, ' +
+        result.quarantined +
+        ' quarantined',
     );
-    logger('SYNC ' + sourceId + ': ' + result.imported + ' created, ' + result.updated + ' updated, ' + result.quarantined + ' quarantined');
   }
   return {
     fetched: items.length,

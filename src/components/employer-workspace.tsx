@@ -3,7 +3,11 @@ import type { applications, employers, jobs } from '@/db/schema';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from './actions';
-import { EmployerAccessError, EmployerAccessGate, EmployerAccessLoading } from './employer-access-gate';
+import {
+  EmployerAccessError,
+  EmployerAccessGate,
+  EmployerAccessLoading,
+} from './employer-access-gate';
 import { MetricsPanel } from './metrics-panel';
 import { Button, Empty, Notice } from './ui';
 type Company = typeof employers.$inferSelect;
@@ -668,7 +672,11 @@ function JobEditor({
       </label>
       <label>
         Applications
-        <select name="applicationMethod" defaultValue={job?.applicationMethod ?? 'external'}>
+        <select
+          aria-label="Applications"
+          name="applicationMethod"
+          defaultValue={job?.applicationMethod ?? 'external'}
+        >
           <option value="external">Employer’s external site</option>
           <option value="native">Native application</option>
         </select>

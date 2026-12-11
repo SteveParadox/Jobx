@@ -20,8 +20,12 @@ let ctx: Awaited<ReturnType<typeof testDatabase>>;
 const author = actor('multi-source-employer');
 const candidate = actor('multi-source-candidate');
 const root = actor('multi-source-admin', 'admin');
-beforeAll(async () => { ctx = await testDatabase(); });
-afterAll(async () => { await ctx.client.close(); });
+beforeAll(async () => {
+  ctx = await testDatabase();
+});
+afterAll(async () => {
+  await ctx.client.close();
+});
 beforeEach(async () => {
   await ctx.client.exec('TRUNCATE users, employers RESTART IDENTITY CASCADE');
   for (const person of [author, candidate, root]) await ctx.db.insert(s.user).values(person);
@@ -31,14 +35,17 @@ beforeEach(async () => {
 describe('federated search catalog boundary', () => {
   it('returns only published jobs and does not write searches, sources or applications', async () => {
     const employer = await createEmployer(author, {
-      name: 'Verified fixture company', website: 'https://example.com',
+      name: 'Verified fixture company',
+      website: 'https://example.com',
     });
     await verifyEmployer(root, employer.id, 'verified', 'Test employer identity review');
     const pending = await saveJob(author, employer.id, {
-      ...jobInput, title: 'Draft QA Specialist',
+      ...jobInput,
+      title: 'Draft QA Specialist',
     });
     const published = await saveJob(author, employer.id, {
-      ...jobInput, title: 'Backend Engineer',
+      ...jobInput,
+      title: 'Backend Engineer',
     });
     await transitionJob(author, published.id, 'submit');
     await transitionJob(root, published.id, 'publish');
@@ -52,7 +59,9 @@ describe('federated search catalog boundary', () => {
     expect(await ctx.db.select().from(s.applications)).toHaveLength(0);
   });
   it('requires a verified session for the multi-source API endpoint', async () => {
-    const req = new Request('http://localhost:3000/api/platform/federated-search?q=nurse&provider=jobx');
+    const req = new Request(
+      'http://localhost:3000/api/platform/federated-search?q=nurse&provider=jobx',
+    );
     const context = { params: Promise.resolve({ path: ['federated-search'] }) };
     vi.mocked(requireActor).mockRejectedValueOnce(new AppError(401, 'Please sign in'));
     const unauthorized = await GET(req, context);
@@ -69,7 +78,9 @@ describe('federated search catalog boundary', () => {
   it('does not add any nationality or profession preference implicitly', async () => {
     const result = await federatedSearch({ q: 'warehouse', provider: 'jobx' });
     expect(result.query).toMatchObject({
-      q: 'warehouse', provider: 'jobx', remoteOnly: 'false',
+      q: 'warehouse',
+      provider: 'jobx',
+      remoteOnly: 'false',
     });
     expect(result.query.country).toBeUndefined();
     expect(result.query.market).toBeUndefined();
