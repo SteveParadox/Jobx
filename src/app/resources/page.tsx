@@ -22,19 +22,20 @@ export default async function Resources() {
       <h1>Build your next chapter with confidence.</h1>
       <p>Practical guidance. Clear questions. Honest applications.</p>
       <div className="resource-grid">
-        {[...Object.entries(guides).map(([slug, v]) => ({ ...v, slug })), ...entries].map(
-          (g, i) => (
-            <Link key={g.slug} href={'/resources/' + g.slug} className="resource-card">
-              <div className="resource-top">
-                <span>CAREER GUIDE</span>
-                <span>{String(i + 1).padStart(2, '0')}</span>
-              </div>
-              <h2>{g.title}</h2>
-              <p>{g.summary}</p>
-              <span>Read guide ↗</span>
-            </Link>
-          ),
-        )}
+        {[
+          ...Object.entries(guides).map(([slug, v]) => ({ ...v, slug })),
+          ...entries.filter((entry) => !guides[entry.slug]),
+        ].map((g, i) => (
+          <Link key={g.slug} href={'/resources/' + g.slug} className="resource-card">
+            <div className="resource-top">
+              <span>CAREER GUIDE</span>
+              <span>{String(i + 1).padStart(2, '0')}</span>
+            </div>
+            <h2>{g.title}</h2>
+            <p>{g.summary}</p>
+            <span>Read guide ↗</span>
+          </Link>
+        ))}
       </div>
     </div>
   );

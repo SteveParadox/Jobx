@@ -33,11 +33,22 @@ export const federatedSearchSchema = z
       .optional(),
     remoteOnly: z.enum(['true', 'false']).default('false'),
     // Structured filters apply to Jobx's approved catalog only.
-    eligibleCountry: z.string().regex(/^[A-Z]{2}$/).optional(),
-    employmentType: z.enum([
-      'FULL_TIME', 'PART_TIME', 'CONTRACTOR', 'TEMPORARY', 'INTERN',
-      'VOLUNTEER', 'PER_DIEM', 'OTHER',
-    ]).optional(),
+    eligibleCountry: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .optional(),
+    employmentType: z
+      .enum([
+        'FULL_TIME',
+        'PART_TIME',
+        'CONTRACTOR',
+        'TEMPORARY',
+        'INTERN',
+        'VOLUNTEER',
+        'PER_DIEM',
+        'OTHER',
+      ])
+      .optional(),
     days: z.coerce.number().int().min(1).max(365).optional(),
     sort: z.enum(['relevance', 'recent']).default('relevance'),
     provider: z.enum(['all', 'jobx', 'himalayas', 'adzuna', 'usajobs', 'jooble']).default('all'),
@@ -73,11 +84,14 @@ export async function federatedSearch(input: unknown, userId?: string) {
   ) => outputs.set(provider, { status: { provider, state, note, count: jobs.length }, jobs });
   const execute = (
     provider: ProviderId,
-    action: () => Promise<SearchLead[] | {
-      jobs: SearchLead[];
-      partial: boolean;
-      note: string;
-    }>,
+    action: () => Promise<
+      | SearchLead[]
+      | {
+          jobs: SearchLead[];
+          partial: boolean;
+          note: string;
+        }
+    >,
     note = 'Fetched from the declared source.',
   ) => {
     tasks.push(
@@ -124,54 +138,70 @@ export async function federatedSearch(input: unknown, userId?: string) {
 
   if (selected('himalayas')) {
     if (!env.FEDERATED_HIMALAYAS_ENABLED)
-      setStatus('himalayas', 'not_configured', 'Public keyless source is disabled by operator setting.');
+      setStatus(
+        'himalayas',
+        'not_configured',
+        'Public keyless source is disabled by operator setting.',
+      );
     else
-      execute('himalayas', async () => {
-        // The public API is shared. Cache identical queries for six hours.
-        // Do not send account identifiers, CVs or user profiles to this service.
-        const country = options.country ?? options.market?.toUpperCase();
-        const cacheKey = 'federated:himalayas:v2:' + digest(
-          JSON.stringify({ q: options.q.toLowerCase(), country: country ?? '', page: options.page }),
-        );
-        const redis = env.REDIS_URL ? getRedis() : null;
-        if (redis) {
-          const cached = await redis.get(cacheKey);
-          if (cached) {
-            try {
-              const parsed: unknown = JSON.parse(cached);
-              const valid = cachedHimalayas(parsed);
-              if (valid) return valid;
-            } catch {
-              // Refetch invalid cached values rather than surfacing broken results.
+      execute(
+        'himalayas',
+        async () => {
+          // The public API is shared. Cache identical queries for six hours.
+          // Do not send account identifiers, CVs or user profiles to this service.
+          const country = options.country ?? options.market?.toUpperCase();
+          const cacheKey =
+            'federated:himalayas:v2:' +
+            digest(
+              JSON.stringify({
+                q: options.q.toLowerCase(),
+                country: country ?? '',
+                page: options.page,
+              }),
+            );
+          const redis = env.REDIS_URL ? getRedis() : null;
+          if (redis) {
+            const cached = await redis.get(cacheKey);
+            if (cached) {
+              try {
+                const parsed: unknown = JSON.parse(cached);
+                const valid = cachedHimalayas(parsed);
+                if (valid) return valid;
+              } catch {
+                // Refetch invalid cached values rather than surfacing broken results.
+              }
             }
           }
-        }
-        await rateLimit('federated:provider:himalayas:day', 80, 86400);
-        const leads = await fetchHimalayas({ q: options.q, page: options.page, country });
-        if (redis) {
-          try {
-            await redis.set(cacheKey, JSON.stringify(leads), 'EX', 21600);
-          } catch {
-            // Best-effort cache: the upstream request already passed its budget guard.
-            // Preserve valid results if Redis fails after the fetch.
+          await rateLimit('federated:provider:himalayas:day', 80, 86400);
+          const leads = await fetchHimalayas({ q: options.q, page: options.page, country });
+          if (redis) {
+            try {
+              await redis.set(cacheKey, JSON.stringify(leads), 'EX', 21600);
+            } catch {
+              // Best-effort cache: the upstream request already passed its budget guard.
+              // Preserve valid results if Redis fails after the fetch.
+            }
           }
-        }
-        return leads;
-      }, options.location
-        ? 'Himalayas has no city-level location filter; results use the selected country or worldwide.'
-        : 'Fetched remote vacancies from Himalayas.');
+          return leads;
+        },
+        options.location
+          ? 'Himalayas has no city-level location filter; results use the selected country or worldwide.'
+          : 'Fetched remote vacancies from Himalayas.',
+      );
   }
 
   if (selected('adzuna')) {
     const logo = env.FEDERATED_ADZUNA_ATTRIBUTION_LOGO_URL?.trim() ?? '';
     // Serve approved logo art from our own public directory, not an arbitrary third-party tracker.
     const logoSafe = /^\/[a-z0-9/_-]+\.(?:png|svg|webp)$/i.test(logo) && !logo.includes('..');
-    const approvedMarkets = [...new Set(
-      (env.FEDERATED_ADZUNA_MARKETS ?? '')
-        .split(',')
-        .map((market) => market.trim().toLowerCase())
-        .filter((market) => Object.hasOwn(ADZUNA_MARKET_DOMAINS, market)),
-    )].slice(0, 12);
+    const approvedMarkets = [
+      ...new Set(
+        (env.FEDERATED_ADZUNA_MARKETS ?? '')
+          .split(',')
+          .map((market) => market.trim().toLowerCase())
+          .filter((market) => Object.hasOwn(ADZUNA_MARKET_DOMAINS, market)),
+      ),
+    ].slice(0, 12);
     const markets = options.market
       ? approvedMarkets.filter((value) => value === options.market)
       : approvedMarkets.slice(0, 2);
@@ -182,23 +212,37 @@ export async function federatedSearch(input: unknown, userId?: string) {
       !logoSafe ||
       approvedMarkets.length === 0
     )
-      setStatus('adzuna', 'not_configured', 'Provider key, permitted markets, and required official logo/attribution must be configured.');
+      setStatus(
+        'adzuna',
+        'not_configured',
+        'Provider key, permitted markets, and required official logo/attribution must be configured.',
+      );
     else if (options.remoteOnly === 'true')
-      setStatus('adzuna', 'skipped', 'Remote-only filtering is not confirmed for this API adapter.');
+      setStatus(
+        'adzuna',
+        'skipped',
+        'Remote-only filtering is not confirmed for this API adapter.',
+      );
     else if (!markets.length)
       setStatus('adzuna', 'skipped', 'Selected market is not among the authorized Adzuna markets.');
     else
       execute('adzuna', async () => {
         // Limit this provider globally, in addition to per-account API throttling.
-        const requests = await Promise.allSettled(markets.map(async (market) => {
-          // Rate-limit each market separately, then fetch concurrently.
-          await rateLimit('federated:provider:adzuna:day', 90, 86400);
-          return fetchAdzuna(query, {
-            appId: env.FEDERATED_ADZUNA_APP_ID!,
-            appKey: env.FEDERATED_ADZUNA_APP_KEY!,
-            logoUrl: logo,
-          }, [market]);
-        }));
+        const requests = await Promise.allSettled(
+          markets.map(async (market) => {
+            // Rate-limit each market separately, then fetch concurrently.
+            await rateLimit('federated:provider:adzuna:day', 90, 86400);
+            return fetchAdzuna(
+              query,
+              {
+                appId: env.FEDERATED_ADZUNA_APP_ID!,
+                appKey: env.FEDERATED_ADZUNA_APP_KEY!,
+                logoUrl: logo,
+              },
+              [market],
+            );
+          }),
+        );
         const succeeded = requests.filter(
           (item): item is PromiseFulfilledResult<SearchLead[]> => item.status === 'fulfilled',
         );
@@ -215,8 +259,16 @@ export async function federatedSearch(input: unknown, userId?: string) {
   }
 
   if (selected('usajobs')) {
-    if (!env.FEDERATED_USAJOBS_ENABLED || !env.FEDERATED_USAJOBS_API_KEY || !env.FEDERATED_USAJOBS_EMAIL)
-      setStatus('usajobs', 'not_configured', 'USAJOBS registered email and official API key are required.');
+    if (
+      !env.FEDERATED_USAJOBS_ENABLED ||
+      !env.FEDERATED_USAJOBS_API_KEY ||
+      !env.FEDERATED_USAJOBS_EMAIL
+    )
+      setStatus(
+        'usajobs',
+        'not_configured',
+        'USAJOBS registered email and official API key are required.',
+      );
     else if (options.market && options.market !== 'us')
       setStatus('usajobs', 'skipped', 'USAJOBS searches United States announcements only.');
     else
@@ -237,11 +289,19 @@ export async function federatedSearch(input: unknown, userId?: string) {
       !env.FEDERATED_JOOBLE_API_KEY ||
       !/^[a-z]{2}$/.test(region)
     )
-      setStatus('jooble', 'not_configured', 'A Jooble key and its exact regional market must be configured.');
+      setStatus(
+        'jooble',
+        'not_configured',
+        'A Jooble key and its exact regional market must be configured.',
+      );
     else if (options.remoteOnly === 'true')
       setStatus('jooble', 'skipped', 'This adapter cannot establish an exact remote-only feed.');
     else if (options.market && options.market !== (region === 'uk' ? 'gb' : region))
-      setStatus('jooble', 'skipped', 'The configured Jooble key covers a different national market.');
+      setStatus(
+        'jooble',
+        'skipped',
+        'The configured Jooble key covers a different national market.',
+      );
     else if (!options.location)
       setStatus('jooble', 'skipped', 'Provide a location to search the configured Jooble region.');
     else

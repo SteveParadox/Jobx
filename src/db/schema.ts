@@ -736,7 +736,9 @@ export const externalSavedLeads = pgTable(
   'external_saved_leads',
   {
     id: id(),
-    userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
     provider: text('provider').notNull(),
     leadKey: text('lead_key').notNull(),
     title: text('title').notNull(),

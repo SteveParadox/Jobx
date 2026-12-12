@@ -15,21 +15,25 @@ describe('authorized employer feed authentication', () => {
     const transport: Transport = async (url, options) => {
       observed.push(options.headers);
       return {
-        url, status: 200,
+        url,
+        status: 200,
         headers: new Headers({ 'Content-Type': 'application/json' }),
         body: '{"offers":[]}',
       };
     };
     const endpoint = 'https://example.recruitee.com/api/offers/';
-    const context = createSourceContext({
-      approvedHostname: 'example.recruitee.com',
-      endpointUrl: endpoint,
-      config: {
-        credentialEnv: keyName,
-        credentialMode: 'recruitee_careers',
-        robots: false,
-      },
-    } as unknown as Source, { transport });
+    const context = createSourceContext(
+      {
+        approvedHostname: 'example.recruitee.com',
+        endpointUrl: endpoint,
+        config: {
+          credentialEnv: keyName,
+          credentialMode: 'recruitee_careers',
+          robots: false,
+        },
+      } as unknown as Source,
+      { transport },
+    );
     await context.request(endpoint, ['application/json']);
     expect(observed[0]['X-Careers-Sites-Token']).toBe('fixture-operator-token');
     expect(observed[0].Authorization).toBeUndefined();

@@ -25,7 +25,8 @@ function jobEligibility() {
     availability(),
     isNotNull(jobs.originalPostedAt),
     sql`${jobs.originalPostedAt}<=now()`,
-    sql`(${jobs.workplace}='remote' and cardinality(${jobs.remoteCountries})>0 or ${jobs.workplace}<>'remote' and ${jobs.country} is not null)`,
+    sql`length(${jobs.descriptionText})>=80 and length(trim(${employers.name}))>0`,
+    sql`(${jobs.workplace}='remote' and (${jobs.remoteEligibility}='worldwide' or (${jobs.remoteEligibility}='restricted' and cardinality(${jobs.remoteCountries})>0)) or ${jobs.workplace}<>'remote' and ${jobs.country} is not null)`,
   );
 }
 export async function sitemapIndex() {

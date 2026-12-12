@@ -1,5 +1,6 @@
 import { env } from '@/lib/config';
 import { AppError } from '@/lib/errors';
+import { log } from '@/lib/log';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as schema from './schema';
@@ -18,6 +19,9 @@ export function getDb(): Database {
     idleTimeoutMillis: 30000,
     ssl: env.DATABASE_SSL ? { rejectUnauthorized: true } : undefined,
   });
+  // Idle clients can fail when PostgreSQL restarts. pg removes those clients;
+  // handle the pool event so the process survives and later queries reconnect.
+  pool.on('error', (error) => log('database_pool_error', { error: error.name }));
   instance = drizzle(pool, { schema });
   return instance;
 }

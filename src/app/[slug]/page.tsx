@@ -1,5 +1,7 @@
 import { ContactForm, CookiePreferences } from '@/components/contact-form';
 import { metadata } from '@/domain/seo';
+import { brand } from '@/lib/config';
+import { escapeHtml } from '@/lib/security';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 const pages: Record<string, { title: string; description: string; body: string }> = {
@@ -59,12 +61,20 @@ const pages: Record<string, { title: string; description: string; body: string }
     body: '<p>Sign in with an account authorized for the employer team or administration area. Contact the organization owner if you believe access is missing.</p>',
   },
 };
+function supportPage(slug: string) {
+  const page = pages[slug];
+  if (!page) notFound();
+  return {
+    ...page,
+    description: page.description.replaceAll('CareerAtlas', brand.name),
+    body: page.body.replaceAll('CareerAtlas', escapeHtml(brand.name)),
+  };
+}
 // Support metadata depends on deployment-time SITE_URL and APP_ENV values.
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const p = pages[slug];
-  if (!p) notFound();
+  const p = supportPage(slug);
   return metadata(
     p.title,
     p.description,
@@ -74,11 +84,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 export default async function SupportPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const p = pages[slug];
-  if (!p) notFound();
+  const p = supportPage(slug);
   return (
     <article className="container narrow page-container">
-      <div className="eyebrow">CAREERATLAS · HERE TO HELP</div>
+      <div className="eyebrow">{brand.name.toUpperCase()} · HERE TO HELP</div>
       <h1>{p.title}</h1>
       <div className="prose" dangerouslySetInnerHTML={{ __html: p.body }} />
       {slug === 'contact' && <ContactForm />}

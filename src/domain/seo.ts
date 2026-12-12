@@ -85,8 +85,27 @@ export function metadata(title: string, description: string, path: string, index
     description,
     alternates: { canonical: brand.url + path },
     robots: { index: isProduction && index, follow: true },
-    openGraph: { title, description, url: brand.url + path, type: 'website', siteName: brand.name },
-    twitter: { card: 'summary', title, description },
+    openGraph: {
+      title,
+      description,
+      url: brand.url + path,
+      type: 'website',
+      siteName: brand.name,
+      images: [
+        {
+          url: brand.url + '/social-image',
+          width: 1200,
+          height: 630,
+          alt: brand.name + ' job search',
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [brand.url + '/social-image'],
+    },
   };
 }
 export function breadcrumb(items: { name: string; path: string }[]) {

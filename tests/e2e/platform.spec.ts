@@ -71,12 +71,12 @@ test('invalid unsubscribe tokens never report success', async ({ request }) => {
   expect((await response.json()).error).toContain('invalid');
 });
 
-test('a forged unsubscribe link shows an error rather than a success notice', async ({
-  page,
-}) => {
+test('a forged unsubscribe link shows an error rather than a success notice', async ({ page }) => {
   await page.goto('/unsubscribe?token=forged-not-a-valid-alert-token-1234567890');
   await page.getByRole('button', { name: 'Unsubscribe from this alert' }).click();
-  await expect(page.getByRole('alert')).toContainText('invalid or no longer available');
+  await expect(page.getByRole('main').getByRole('alert')).toContainText(
+    'invalid or no longer available',
+  );
   await expect(
     page.getByText('This alert is disabled. No new digests will be scheduled.'),
   ).toHaveCount(0);
@@ -84,7 +84,7 @@ test('a forged unsubscribe link shows an error rather than a success notice', as
 
 test('an unsubscribe page without a token refuses to submit', async ({ page }) => {
   await page.goto('/unsubscribe');
-  await expect(page.getByRole('alert')).toContainText('missing its token');
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('missing its token');
   await expect(page.getByRole('button', { name: 'Unsubscribe from this alert' })).toBeDisabled();
 });
 
@@ -270,8 +270,8 @@ test('employer sign-in gate offers a styled entry and returns users to the works
     'background-color',
     'rgb(21, 61, 47)',
   );
-  const columnCount = await layout.evaluate((element) =>
-    getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
+  const columnCount = await layout.evaluate(
+    (element) => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
   );
   expect(columnCount).toBe(isMobile ? 1 : 2);
   await expect(page.getByRole('link', { name: 'Sign in to continue' })).toHaveAttribute(
@@ -344,7 +344,9 @@ for (const providerName of ['Google', 'GitHub'] as const) {
     );
 
     await providerButton.click();
-    await expect(page.getByRole('alert')).toContainText('OAuth test interruption');
+    await expect(page.getByRole('main').getByRole('alert')).toContainText(
+      'OAuth test interruption',
+    );
     expect(requests.at(-1)).toMatchObject({
       provider: providerName.toLowerCase(),
       callbackURL: '/employers',
@@ -355,12 +357,16 @@ for (const providerName of ['Google', 'GitHub'] as const) {
     await page.getByRole('tab', { name: 'Create account' }).click();
     const requestsBeforeConsent = requests.length;
     await providerButton.click();
-    await expect(page.getByRole('alert')).toContainText('Please accept the Terms');
+    await expect(page.getByRole('main').getByRole('alert')).toContainText(
+      'Please accept the Terms',
+    );
     expect(requests).toHaveLength(requestsBeforeConsent);
 
     await page.getByRole('checkbox').check();
     await providerButton.click();
-    await expect(page.getByRole('alert')).toContainText('OAuth test interruption');
+    await expect(page.getByRole('main').getByRole('alert')).toContainText(
+      'OAuth test interruption',
+    );
     expect(requests.at(-1)).toMatchObject({
       provider: providerName.toLowerCase(),
       callbackURL: '/employers',
@@ -415,10 +421,11 @@ test('unverified employers see email verification instead of a generic sign-in p
 });
 
 test('employer drafts a job and submits it for approval', async ({ page }) => {
+  const title = 'Demo moderated workflow fixture ' + crypto.randomUUID();
   await signIn(page, 'employer@example.invalid');
   await page.goto('/employers');
   await page.getByRole('button', { name: 'Create a vacancy' }).click();
-  await page.getByLabel('Actual job title').fill('Demo moderated workflow fixture');
+  await page.getByLabel('Actual job title').fill(title);
   await page
     .getByLabel('Description, responsibilities, qualifications & benefits')
     .fill(
@@ -432,7 +439,7 @@ test('employer drafts a job and submits it for approval', async ({ page }) => {
   const row = page
     .locator('.panel')
     .filter({
-      has: page.getByRole('heading', { name: 'Demo moderated workflow fixture', exact: true }),
+      has: page.getByRole('heading', { name: title, exact: true }),
     })
     .last();
   await row.getByRole('button', { name: 'Submit for review' }).click();

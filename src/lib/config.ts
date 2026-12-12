@@ -1,13 +1,31 @@
 import { z } from 'zod';
 const optional = z.string().optional();
 const bool = z
-  .string()
+  .enum(['true', 'false'])
   .optional()
   .transform((v) => v === 'true');
-const schema = z.object({
+export const environmentSchema = z.object({
   APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   SITE_NAME: z.string().min(1).default('CareerAtlas'),
-  SITE_URL: z.url().default('http://localhost:3000'),
+  SITE_URL: z
+    .url()
+    .default('http://localhost:3000')
+    .refine((value) => {
+      try {
+        const url = new URL(value);
+        return (
+          ['http:', 'https:'].includes(url.protocol) &&
+          !url.username &&
+          !url.password &&
+          !url.search &&
+          !url.hash &&
+          url.pathname === '/'
+        );
+      } catch {
+        return false;
+      }
+    }, 'SITE_URL must be an HTTP(S) origin without credentials, path, query or fragment')
+    .transform((value) => new URL(value).origin),
   BRAND_COLOR: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)
@@ -62,7 +80,12 @@ const schema = z.object({
   // Operators alone configure scheduled provider searches, disabled by default.
   JOB_AUTONOMOUS_PROVIDER_DISCOVERY_ENABLED: bool,
   JOB_AUTONOMOUS_PROVIDER_DISCOVERY_SEEDS: optional,
-  JOB_AUTONOMOUS_PROVIDER_DISCOVERY_INTERVAL_HOURS: z.coerce.number().int().min(6).max(168).default(24),
+  JOB_AUTONOMOUS_PROVIDER_DISCOVERY_INTERVAL_HOURS: z.coerce
+    .number()
+    .int()
+    .min(6)
+    .max(168)
+    .default(24),
 
   // Apify integration
   APIFY_TOKEN: optional,
@@ -74,9 +97,8 @@ const schema = z.object({
   JOB_DISCOVERY_ENABLED: bool,
   JOB_DISCOVERY_SEEDS: optional,
   JOB_DISCOVERY_INTERVAL_MINUTES: z.coerce.number().int().min(15).max(10080).default(60),
-
 });
-export const env = schema.parse(process.env);
+export const env = environmentSchema.parse(process.env);
 export const isProduction = env.APP_ENV === 'production';
 export function assertRuntime() {
   if (process.env.VERCEL_ENV === 'production' && env.APP_ENV !== 'production')
@@ -98,12 +120,30 @@ export function assertRuntime() {
     throw new Error('Development email transport is forbidden outside development/test');
   if (env.GOOGLE_INDEXING_ENABLED && (!env.GOOGLE_CLIENT_EMAIL || !env.GOOGLE_PRIVATE_KEY))
     throw new Error('Enabled Google Indexing requires service account credentials');
+  for (const keys of [
+    ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
+    ['GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET'],
+    ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'],
+    ['S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'],
+  ] as const) {
+    if (keys.some((key) => Boolean(env[key])) && keys.some((key) => !env[key]))
+      throw new Error(`Incomplete integration configuration: ${keys.join(', ')}`);
+  }
+  if (env.APIFY_IMPORT_ENABLED && !env.APIFY_TOKEN)
+    throw new Error('Scheduled Apify imports require APIFY_TOKEN');
   for (const key of ['DATABASE_URL', 'REDIS_URL', 'AUTH_SECRET'] as const)
     if (!env[key]) throw new Error(`Missing ${key}`);
   if ((env.AUTH_SECRET?.length ?? 0) < 32)
     throw new Error('AUTH_SECRET must be at least 32 characters');
   if (isProduction && /replace-with|ci-only|test-secret|change-me/i.test(env.AUTH_SECRET ?? ''))
     throw new Error('Replace the example AUTH_SECRET before production');
+  if (
+    isProduction &&
+    (!env.EMAIL_FROM ||
+      !z.email().safeParse(/<([^<>]+)>$/.exec(env.EMAIL_FROM.trim())?.[1] ?? env.EMAIL_FROM.trim())
+        .success)
+  )
+    throw new Error('Production requires a valid EMAIL_FROM sender address');
   if (
     isProduction &&
     (env.DEMO_MODE ||

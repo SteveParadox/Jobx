@@ -2,7 +2,10 @@ import { closeDb, getDb } from '@/db';
 import * as s from '@/db/schema';
 import { pruneSearchHistory } from '@/domain/candidates';
 import { pruneDisallowedExternalLeads } from '@/domain/external-leads';
-import { runAutonomousProviderDiscovery, purgeUnlicensedProviderDiscovery } from '@/domain/discovery/provider-discovery';
+import {
+  runAutonomousProviderDiscovery,
+  purgeUnlicensedProviderDiscovery,
+} from '@/domain/discovery/provider-discovery';
 import { pruneRawPayloads, syncSource } from '@/domain/ingestion';
 import { processIngestionTask } from '@/domain/ingestion-tasks';
 import { expireSourceAuthorizations } from '@/domain/source-management';

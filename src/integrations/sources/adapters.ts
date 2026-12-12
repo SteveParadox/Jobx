@@ -397,7 +397,9 @@ const custom: SourceAdapter[] = [
     fetch: async (ctx) => (await import('./browser')).fetchBrowser(ctx),
   },
 ];
-const registry = new Map([...atsAdapters, smartRecruitersAdapter, ...custom].map((adapter) => [adapter.provider, adapter]));
+const registry = new Map(
+  [...atsAdapters, smartRecruitersAdapter, ...custom].map((adapter) => [adapter.provider, adapter]),
+);
 export function sourceAdapter(provider: string) {
   const adapter = registry.get(provider);
   if (!adapter) throw new SourceError('PROVIDER', 'Unsupported source adapter');

@@ -197,17 +197,25 @@ describe('authorized source adapters', () => {
       remoteEligibility: 'unknown',
       remoteCountries: [],
     });
-    expect(() =>
-      normalizedRecord({ ...base, remoteEligibility: 'restricted' }),
-    ).toThrow();
+    expect(() => normalizedRecord({ ...base, remoteEligibility: 'restricted' })).toThrow();
     expect(() =>
       normalizedRecord({ ...base, remoteEligibility: 'worldwide', remoteCountries: ['NG'] }),
     ).toThrow();
     expect(() =>
-      normalizedRecord({ ...base, workplace: 'hybrid', country: 'NG', remoteEligibility: 'worldwide' }),
+      normalizedRecord({
+        ...base,
+        workplace: 'hybrid',
+        country: 'NG',
+        remoteEligibility: 'worldwide',
+      }),
     ).toThrow();
-    expect(normalizedRecord({ ...base, remoteEligibility: 'restricted', remoteCountries: ['NG'] }).data.remoteCountries).toEqual(['NG']);
-    expect(normalizedRecord({ ...base, remoteEligibility: 'worldwide' }).data.remoteEligibility).toBe('worldwide');
+    expect(
+      normalizedRecord({ ...base, remoteEligibility: 'restricted', remoteCountries: ['NG'] }).data
+        .remoteCountries,
+    ).toEqual(['NG']);
+    expect(
+      normalizedRecord({ ...base, remoteEligibility: 'worldwide' }).data.remoteEligibility,
+    ).toBe('worldwide');
     expect(() => normalizedRecord({ ...base, vacancyCount: -1 })).toThrow();
   });
   it('normalizes explicit ISO codes and XML scalar values without guessing remote eligibility', () => {

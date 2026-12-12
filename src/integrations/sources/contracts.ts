@@ -10,7 +10,14 @@ export type FeedJob = {
   raw: unknown;
   sourcePostedAt?: string | null;
   linkStatus?: 'reachable' | 'gone' | 'unavailable';
-  provenance?: { provider: 'apify'; actorId: string; originalJobUrl: string; observedAt: string; datasetId?: string; actorRunId?: string };
+  provenance?: {
+    provider: 'apify';
+    actorId: string;
+    originalJobUrl: string;
+    observedAt: string;
+    datasetId?: string;
+    actorRunId?: string;
+  };
   fieldPresence?: string[];
 };
 export type RejectedRecord = { externalId?: string; reason: string; raw?: unknown };
@@ -178,7 +185,13 @@ export interface SourceAdapter {
   discover: (source: Pick<Source, 'boardToken' | 'endpointUrl'>) => string;
   fetch: (context: SourceContext) => Promise<Snapshot>;
 }
-export const ATS_PROVIDERS = ['greenhouse', 'lever', 'lever_eu', 'ashby', 'smartrecruiters'] as const;
+export const ATS_PROVIDERS = [
+  'greenhouse',
+  'lever',
+  'lever_eu',
+  'ashby',
+  'smartrecruiters',
+] as const;
 export const NETWORK_PROVIDERS = [
   ...ATS_PROVIDERS,
   'authorized_json',
@@ -188,7 +201,12 @@ export const NETWORK_PROVIDERS = [
   'authorized_browser',
   'licensed_json',
 ] as const;
-export const MANUAL_PROVIDERS = ['manual_json', 'manual_csv', 'manual_xml', 'manual_apify'] as const;
+export const MANUAL_PROVIDERS = [
+  'manual_json',
+  'manual_csv',
+  'manual_xml',
+  'manual_apify',
+] as const;
 export const JSON_TYPES = ['application/json', 'text/json'];
 export const XML_TYPES = [
   'application/xml',

@@ -7,8 +7,9 @@ import { metadata } from '@/domain/seo';
 import { env, isProduction } from '@/lib/config';
 import { and, eq } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 export const dynamic = 'force-dynamic';
-async function read(slug: string) {
+const read = cache(async (slug: string) => {
   if (!env.DATABASE_URL) notFound();
   const [company] = await getDb()
     .select()
@@ -23,7 +24,7 @@ async function read(slug: string) {
     );
   if (!company) notFound();
   return company;
-}
+});
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const c = await read((await params).slug);
   return metadata(

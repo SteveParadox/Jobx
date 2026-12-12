@@ -416,8 +416,7 @@ describe('candidate workflows', () => {
     expect(await unsubscribe(alert.unsubscribeToken)).toBe(true);
     expect(await unsubscribe('forged-unsubscribe-token')).toBe(false);
     const altered =
-      alert.unsubscribeToken.slice(0, -1) +
-      (alert.unsubscribeToken.endsWith('A') ? 'B' : 'A');
+      alert.unsubscribeToken.slice(0, -1) + (alert.unsubscribeToken.endsWith('A') ? 'B' : 'A');
     expect(verifyAlertToken(altered)).toBe(false);
     expect(await unsubscribe(altered)).toBe(false);
     const swappedId = crypto.randomUUID() + '.' + alert.unsubscribeToken.split('.')[1];

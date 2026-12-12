@@ -8,20 +8,20 @@ search infrastructure or claim access to every commercial job board.
 
 ## Supported sources
 
-| Source | Integration | Live by default | Publication behavior |
-| --- | --- | --- | --- |
-| Jobx published catalog | PostgreSQL search, canonical source approval | Yes, if a database and approved active jobs exist | Already moderated, eligible public listings only |
-| Himalayas | Public JSON remote-jobs search, **no API key** | Yes, unless disabled; subject to live rate limits | External attributed lead only; keep original Himalayas applicationLink |
-| Greenhouse | Official board endpoint via existing ingestion | No | Employer/source permission, test, enable, moderate |
-| Lever (global + EU) | Official board API via existing ingestion | No | Same approved-source pipeline |
-| Ashby | Public postings API via existing ingestion | No | Listed postings only; approved-source pipeline |
-| Custom JSON, XML, RSS/Atom | Authorized feed adapters | No | Scope, redistribution, field and robots policy |
-| HTML + optional browser | Approved employer career pages | No | Robots, fixed-host transport, browser approval |
-| Licensed JSON adapters | Reviewed trusted code + licensed endpoint | No | Credentials only in secrets and source approval |
-| Apify actor/dataset | Existing approved per-employer actor import | No | `manual_apify` ownership, source leases, refresh, moderation |
-| Adzuna | Credentialed national job search APIs | No | **External lead only**, never auto-imports |
-| USAJOBS | Official federal vacancy search API | No | **External lead only**, never auto-imports |
-| Jooble | Country-specific authorized REST API | No | **External lead only**, never auto-imports |
+| Source                     | Integration                                    | Live by default                                   | Publication behavior                                                   |
+| -------------------------- | ---------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------- |
+| Jobx published catalog     | PostgreSQL search, canonical source approval   | Yes, if a database and approved active jobs exist | Already moderated, eligible public listings only                       |
+| Himalayas                  | Public JSON remote-jobs search, **no API key** | Yes, unless disabled; subject to live rate limits | External attributed lead only; keep original Himalayas applicationLink |
+| Greenhouse                 | Official board endpoint via existing ingestion | No                                                | Employer/source permission, test, enable, moderate                     |
+| Lever (global + EU)        | Official board API via existing ingestion      | No                                                | Same approved-source pipeline                                          |
+| Ashby                      | Public postings API via existing ingestion     | No                                                | Listed postings only; approved-source pipeline                         |
+| Custom JSON, XML, RSS/Atom | Authorized feed adapters                       | No                                                | Scope, redistribution, field and robots policy                         |
+| HTML + optional browser    | Approved employer career pages                 | No                                                | Robots, fixed-host transport, browser approval                         |
+| Licensed JSON adapters     | Reviewed trusted code + licensed endpoint      | No                                                | Credentials only in secrets and source approval                        |
+| Apify actor/dataset        | Existing approved per-employer actor import    | No                                                | `manual_apify` ownership, source leases, refresh, moderation           |
+| Adzuna                     | Credentialed national job search APIs          | No                                                | **External lead only**, never auto-imports                             |
+| USAJOBS                    | Official federal vacancy search API            | No                                                | **External lead only**, never auto-imports                             |
+| Jooble                     | Country-specific authorized REST API           | No                                                | **External lead only**, never auto-imports                             |
 
 There is no blanket technical or legal integration for all job sites.
 LinkedIn, Indeed, other closed boards, private ATS feeds, and unlicensed provider
@@ -43,7 +43,7 @@ do not connect it as a generic bulk publishing source without reviewing its term
    compensation, freshness or application outcome is inferred.
 5. For structured catalog filters, saved searches, and opt-in email alerts, use
    `/jobs` and the existing candidate dashboard instead. External results are
-   *not* automatically persisted into those alerts or the public SEO catalog.
+   _not_ automatically persisted into those alerts or the public SEO catalog.
 
 The optional `country` API parameter filters the existing Jobx catalog by
 the listing's country. The `location` text field is passed only to external
@@ -119,7 +119,7 @@ are configured.
   `Authorization-Key` and registered `User-Agent`. Remote-only is supported
   using `RemoteIndicator=True`. The service restricts daily requests to 300.
 - These are U.S. federal announcements. A vacancy being publicly accessible does
-  *not* mean all users have citizenship or work authorization eligibility.
+  _not_ mean all users have citizenship or work authorization eligibility.
 
 ### Jooble
 
@@ -131,7 +131,7 @@ are configured.
   UI market selection uses `gb`, so the connector translates that match.
 - Jooble requires a location; if one is not supplied the provider reports skipped
   rather than inventing a default location. Use explicit provider attribution.
-- The free API documentation warns of a 500-request *lifetime* key allowance:
+- The free API documentation warns of a 500-request _lifetime_ key allowance:
   a Redis 10/day cap does not replace operator-side total-lifetime accounting.
   Obtain a commercial plan before scaling.
 
@@ -142,7 +142,7 @@ are configured.
   global Redis budgets. Redis must be configured in production.
 - No user profile, CV, skills, account identifier, search history, or email is
   shared with partners. The external request contains the user-entered search
-  keywords and location. USAJOBS gets the *operator's* registered API email.
+  keywords and location. USAJOBS gets the _operator's_ registered API email.
 - HTTP requests go only to fixed official HTTPS API hosts, with no redirects,
   eight-second deadlines, strict JSON parsing and 1.8 MB response-body caps.
   Provider credentials never appear in public API responses or rendered pages.

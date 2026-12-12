@@ -97,9 +97,7 @@ describe('truthful validation', () => {
         remoteCountries: ['NG'],
       }),
     ).toThrow();
-    expect(() =>
-      jobSchema.parse({ ...jobInput, remoteEligibility: 'worldwide' }),
-    ).toThrow();
+    expect(() => jobSchema.parse({ ...jobInput, remoteEligibility: 'worldwide' })).toThrow();
 
     expect(() => jobSchema.parse({ ...jobInput, salaryMin: 10 })).toThrow();
     expect(() =>

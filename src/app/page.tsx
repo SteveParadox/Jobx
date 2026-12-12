@@ -20,7 +20,7 @@ import Link from 'next/link';
 export const dynamic = 'force-dynamic';
 export const generateMetadata = () =>
   metadata(
-    'Find your next direction',
+    'Find jobs and remote opportunities',
     'Search genuine vacancies across countries, explore remote work and apply directly with employers.',
     '/',
   );
@@ -256,9 +256,21 @@ export default async function Home() {
         dangerouslySetInnerHTML={{
           __html: jsonLd({
             '@context': 'https://schema.org',
-            '@type': 'Organization',
-            name: brand.name,
-            url: brand.url,
+            '@graph': [
+              {
+                '@type': 'Organization',
+                '@id': brand.url + '/#organization',
+                name: brand.name,
+                url: brand.url,
+              },
+              {
+                '@type': 'WebSite',
+                '@id': brand.url + '/#website',
+                name: brand.name,
+                url: brand.url,
+                publisher: { '@id': brand.url + '/#organization' },
+              },
+            ],
           }),
         }}
       />

@@ -3,19 +3,20 @@ import { JobCard, salary } from '@/components/job-card';
 import { Notice } from '@/components/ui';
 import { getPublicJob, jobProvenance, searchJobs } from '@/domain/search';
 import { active, breadcrumb, eligible, jobPath, jobSchema, metadata } from '@/domain/seo';
-import { env } from '@/lib/config';
+import { brand, env } from '@/lib/config';
 import { jsonLd } from '@/lib/security';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { z } from 'zod';
+import { cache } from 'react';
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ id: string; slug: string }> };
-async function read(id: string) {
+const read = cache(async (id: string) => {
   if (!z.uuid().safeParse(id).success || !env.DATABASE_URL) notFound();
   const job = await getPublicJob(id);
   if (!job) notFound();
   return job;
-}
+});
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
   const job = await read(id);
@@ -194,7 +195,7 @@ export default async function JobDetail({ params }: Props) {
               <dt>Application route</dt>
               <dd>
                 {job.applicationMethod === 'native'
-                  ? 'On CareerAtlas'
+                  ? 'On ' + brand.name
                   : 'Employer’s external application site'}
               </dd>
             </div>

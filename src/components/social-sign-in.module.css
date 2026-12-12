@@ -48,7 +48,10 @@
   font-weight: 650;
   text-align: center;
   cursor: pointer;
-  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 150ms ease;
 }
 
 .provider:hover:not(:disabled) {

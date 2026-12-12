@@ -9,7 +9,10 @@ import { searchJobs } from '../../src/domain/search';
 import { syncSource } from '../../src/domain/ingestion';
 import { normalizedRecord } from '../../src/integrations/sources/normalize';
 import {
-  changeSourceEnabled, registerSource, reviewSource, updateSource,
+  changeSourceEnabled,
+  registerSource,
+  reviewSource,
+  updateSource,
 } from '../../src/domain/source-management';
 import { importApifyJobs, apifyBoardToken } from '../../src/integrations/apify';
 import { digest, publicUrl, slugify } from '../../src/lib/security';
@@ -60,7 +63,12 @@ describe('Apify approval, provenance, refresh and publication', () => {
   }
   async function register(verified = true, autoPublish = true) {
     if (verified)
-      await verifyEmployer(root, employerId, 'verified', 'Explicit fictional identity review for test fixtures only.');
+      await verifyEmployer(
+        root,
+        employerId,
+        'verified',
+        'Explicit fictional identity review for test fixtures only.',
+      );
     return registerSource(root, {
       employerId,
       provider: 'manual_apify',
@@ -68,8 +76,15 @@ describe('Apify approval, provenance, refresh and publication', () => {
       permissionEvidence: 'Explicit fictional employer-approved Apify redistribution evidence.',
       attribution: 'Approved Apify actor fixture',
       permittedFields: [
-        'title', 'description', 'location', 'application', 'date',
-        'salary', 'skills', 'employment', 'experience',
+        'title',
+        'description',
+        'location',
+        'application',
+        'date',
+        'salary',
+        'skills',
+        'employment',
+        'experience',
       ],
       removalPolicy: 'Suspend this source and preserve audit history on withdrawal.',
       intervalMinutes: 60,
@@ -80,7 +95,12 @@ describe('Apify approval, provenance, refresh and publication', () => {
   }
   async function authorize(autoPublish = true) {
     const source = await register(true, autoPublish);
-    await reviewSource(root, source.id, 'approved', 'Fixture-only approval of redistribution rights and domains.');
+    await reviewSource(
+      root,
+      source.id,
+      'approved',
+      'Fixture-only approval of redistribution rights and domains.',
+    );
     await changeSourceEnabled(root.id, source.id, true);
     return source;
   }
@@ -95,7 +115,9 @@ describe('Apify approval, provenance, refresh and publication', () => {
     await rm(dir, { recursive: true, force: true });
   });
   beforeEach(async () => {
-    await ctx.client.exec('TRUNCATE users, employers, source_host_budgets RESTART IDENTITY CASCADE');
+    await ctx.client.exec(
+      'TRUNCATE users, employers, source_host_budgets RESTART IDENTITY CASCADE',
+    );
     await ctx.db.insert(s.user).values([root, owner]);
     employerId = (await createEmployer(owner, { name: companyName, website })).id;
     await feed([item()]);
@@ -130,13 +152,21 @@ describe('Apify approval, provenance, refresh and publication', () => {
     expect(await ctx.db.select().from(s.jobs)).toHaveLength(0);
     const registered = await register();
     expect((await run()).imported).toBe(0);
-    expect((await ctx.db.select().from(s.sources).where(eq(s.sources.id, registered.id)))[0].approvalStatus).toBe('pending');
+    expect(
+      (await ctx.db.select().from(s.sources).where(eq(s.sources.id, registered.id)))[0]
+        .approvalStatus,
+    ).toBe('pending');
   });
 
   it('requires employer verification before source approval; never verifies via Apify', async () => {
     const registered = await register(false);
     await expect(
-      reviewSource(root, registered.id, 'approved', 'Fixture permission evidence is not employer verification.'),
+      reviewSource(
+        root,
+        registered.id,
+        'approved',
+        'Fixture permission evidence is not employer verification.',
+      ),
     ).rejects.toMatchObject({ status: 409 });
     expect((await ctx.db.select().from(s.employers))[0].verificationStatus).toBe('pending');
     expect((await run()).awaitingApproval).toBe(1);
@@ -176,7 +206,8 @@ describe('Apify approval, provenance, refresh and publication', () => {
     expect((await ctx.db.select().from(s.jobs))[0].version).toBe(original.version);
     const changed = {
       ...item(),
-      description_html: description + '<p>New staff mentoring and code quality responsibilities.</p>',
+      description_html:
+        description + '<p>New staff mentoring and code quality responsibilities.</p>',
       ai_salary_min_value: 70000,
       vacancy_count: 7,
       date_valid_through: '2099-03-01T00:00:00Z',
@@ -191,8 +222,12 @@ describe('Apify approval, provenance, refresh and publication', () => {
     expect(refreshed.expiresAt?.toISOString()).toBe('2099-03-01T00:00:00.000Z');
     expect(refreshed.descriptionText).toContain('New staff mentoring');
     expect(refreshed.version).toBe(original.version + 1);
-    expect((await ctx.db.select().from(s.mappings))).toHaveLength(1);
-    expect((await ctx.db.select().from(s.jobHistory)).some((h) => (h.change as { type?: string }).type === 'source_update')).toBe(true);
+    expect(await ctx.db.select().from(s.mappings)).toHaveLength(1);
+    expect(
+      (await ctx.db.select().from(s.jobHistory)).some(
+        (h) => (h.change as { type?: string }).type === 'source_update',
+      ),
+    ).toBe(true);
   });
 
   it('preserves missing optional values but honors explicit source clears', async () => {
@@ -200,17 +235,30 @@ describe('Apify approval, provenance, refresh and publication', () => {
     await run();
     const absent: Record<string, unknown> = { ...item() };
     for (const key of [
-      'ai_salary_min_value', 'ai_salary_max_value', 'ai_salary_currency',
-      'ai_salary_unit_text', 'vacancy_count', 'date_valid_through',
-    ]) delete absent[key];
+      'ai_salary_min_value',
+      'ai_salary_max_value',
+      'ai_salary_currency',
+      'ai_salary_unit_text',
+      'vacancy_count',
+      'date_valid_through',
+    ])
+      delete absent[key];
     await feed([absent]);
     await run();
     let [job] = await ctx.db.select().from(s.jobs);
     expect(job.salaryMin).toBe(60000);
     expect(job.vacancyCount).toBe(2);
     expect(job.expiresAt?.getUTCFullYear()).toBe(2099);
-    await feed([{ ...item(), ai_salary_min_value: null, ai_salary_max_value: null,
-      ai_salary_currency: null, ai_salary_unit_text: null, vacancy_count: null }]);
+    await feed([
+      {
+        ...item(),
+        ai_salary_min_value: null,
+        ai_salary_max_value: null,
+        ai_salary_currency: null,
+        ai_salary_unit_text: null,
+        vacancy_count: null,
+      },
+    ]);
     await run();
     [job] = await ctx.db.select().from(s.jobs);
     expect(job.salaryMin).toBeNull();
@@ -235,19 +283,24 @@ describe('Apify approval, provenance, refresh and publication', () => {
     expect(unchanged.salaryMin).toBe(60000);
     expect(unchanged.salaryMax).toBe(80000);
     expect(unchanged.version).toBe(original.version);
-    expect((await ctx.db.select().from(s.ingestionErrors)).some(
-      (entry) => entry.reason.includes('PARTIAL_MERGE_INVALID'),
-    )).toBe(true);
+    expect(
+      (await ctx.db.select().from(s.ingestionErrors)).some((entry) =>
+        entry.reason.includes('PARTIAL_MERGE_INVALID'),
+      ),
+    ).toBe(true);
   });
 
   it('clears outdated applicant-country claims when a remote role becomes onsite', async () => {
     await authorize();
     await run();
     const [original] = await ctx.db.select().from(s.jobs);
-    await ctx.db.update(s.jobs).set({
-      remoteEligibility: 'restricted',
-      remoteCountries: ['NG'],
-    }).where(eq(s.jobs.id, original.id));
+    await ctx.db
+      .update(s.jobs)
+      .set({
+        remoteEligibility: 'restricted',
+        remoteCountries: ['NG'],
+      })
+      .where(eq(s.jobs.id, original.id));
     await feed([{ ...item(), ai_work_arrangement: 'Onsite' }]);
     expect((await run()).updated).toBe(1);
     const [updated] = await ctx.db.select().from(s.jobs);
@@ -257,12 +310,14 @@ describe('Apify approval, provenance, refresh and publication', () => {
   });
 
   it('removes claims that are no longer covered by an approved source permission', async () => {
-    await feed([{
-      ...item(),
-      ai_experience_level: '2-5',
-      ai_education: 'Bachelor degree',
-      ai_visa_sponsorship: true,
-    }]);
+    await feed([
+      {
+        ...item(),
+        ai_experience_level: '2-5',
+        ai_education: 'Bachelor degree',
+        ai_visa_sponsorship: true,
+      },
+    ]);
     const source = await authorize();
     await run();
     let [job] = await ctx.db.select().from(s.jobs);
@@ -305,10 +360,12 @@ describe('Apify approval, provenance, refresh and publication', () => {
     expect((await ctx.db.select().from(s.jobs))[0].status).toBe('rejected');
     const closedAt = new Date('2024-05-01T00:00:00.000Z');
     await ctx.db.update(s.jobs).set({ status: 'closed', closedAt }).where(eq(s.jobs.id, job.id));
-    await feed([{
-      ...item(),
-      description_html: description + '<p>Added updated responsibilities for archived job.</p>',
-    }]);
+    await feed([
+      {
+        ...item(),
+        description_html: description + '<p>Added updated responsibilities for archived job.</p>',
+      },
+    ]);
     await run();
     const [closed] = await ctx.db.select().from(s.jobs);
     expect(closed.status).toBe('closed');
@@ -345,12 +402,16 @@ describe('Apify approval, provenance, refresh and publication', () => {
   it('pauses jobs on source revocation and prevents future import', async () => {
     const source = await authorize();
     await run();
-    await reviewSource(root, source.id, 'revoked', 'Recorded test authorization withdrawal from the approved source.');
+    await reviewSource(
+      root,
+      source.id,
+      'revoked',
+      'Recorded test authorization withdrawal from the approved source.',
+    );
     expect((await ctx.db.select().from(s.jobs))[0].status).toBe('paused');
     expect((await run()).awaitingApproval).toBe(1);
     expect((await searchJobs({})).total).toBe(0);
   });
-
 
   it('limits source revocation to the owner when two approved actors publish independently', async () => {
     const first = await authorize();
@@ -360,7 +421,8 @@ describe('Apify approval, provenance, refresh and publication', () => {
       employerId,
       provider: 'manual_apify',
       boardToken: apifyBoardToken(alternateActor, candidateSlug, website),
-      permissionEvidence: 'Recorded fictional separate source authority for the same verified employer.',
+      permissionEvidence:
+        'Recorded fictional separate source authority for the same verified employer.',
       attribution: 'Second independent fixture actor',
       permittedFields: ['title', 'description', 'location', 'application'],
       removalPolicy: 'Deactivate only the second independent source contribution.',
@@ -369,17 +431,29 @@ describe('Apify approval, provenance, refresh and publication', () => {
       applicationHostnames: ['careers.example.com'],
       usageConditions: 'Fictional contract for independent actor identity fixture.',
     });
-    await reviewSource(root, second.id, 'approved', 'Second independent fixture source authorization evidence.');
+    await reviewSource(
+      root,
+      second.id,
+      'approved',
+      'Second independent fixture source authorization evidence.',
+    );
     await changeSourceEnabled(root.id, second.id, true);
     expect((await importApifyJobs({ actorId: alternateActor, datasetFile })).imported).toBe(1);
     const rows = await ctx.db.select().from(s.jobs);
     expect(rows).toHaveLength(2);
-    expect(new Set(rows.map((job) => job.sourceOwnerId))).toEqual(
-      new Set([first.id, second.id]),
+    expect(new Set(rows.map((job) => job.sourceOwnerId))).toEqual(new Set([first.id, second.id]));
+    await reviewSource(
+      root,
+      second.id,
+      'revoked',
+      'Revoking only the second source fixture approval evidence.',
     );
-    await reviewSource(root, second.id, 'revoked', 'Revoking only the second source fixture approval evidence.');
-    expect((await ctx.db.select().from(s.jobs).where(eq(s.jobs.sourceOwnerId, first.id)))[0].status).toBe('active');
-    expect((await ctx.db.select().from(s.jobs).where(eq(s.jobs.sourceOwnerId, second.id)))[0].status).toBe('paused');
+    expect(
+      (await ctx.db.select().from(s.jobs).where(eq(s.jobs.sourceOwnerId, first.id)))[0].status,
+    ).toBe('active');
+    expect(
+      (await ctx.db.select().from(s.jobs).where(eq(s.jobs.sourceOwnerId, second.id)))[0].status,
+    ).toBe('paused');
     expect((await searchJobs({})).total).toBe(1);
   });
 
@@ -388,7 +462,7 @@ describe('Apify approval, provenance, refresh and publication', () => {
     await run();
     await changeSourceEnabled(root.id, source.id, false);
     expect((await run()).imported).toBe(0);
-    expect((await ctx.db.select().from(s.mappings))).toHaveLength(1);
+    expect(await ctx.db.select().from(s.mappings)).toHaveLength(1);
     expect((await ctx.db.select().from(s.jobs))[0].status).toBe('paused');
     expect((await searchJobs({})).total).toBe(0);
   });
@@ -396,12 +470,14 @@ describe('Apify approval, provenance, refresh and publication', () => {
   it('refreshes explicitly changed location metadata without inferring applicant eligibility', async () => {
     await authorize();
     await run();
-    await feed([{
-      ...item(),
-      locations_derived: ['Port Harcourt, Nigeria'],
-      cities_derived: ['Port Harcourt'],
-      countries_derived: ['Nigeria'],
-    }]);
+    await feed([
+      {
+        ...item(),
+        locations_derived: ['Port Harcourt, Nigeria'],
+        cities_derived: ['Port Harcourt'],
+        countries_derived: ['Nigeria'],
+      },
+    ]);
     expect((await run()).updated).toBe(1);
     const [job] = await ctx.db.select().from(s.jobs);
     expect(job.locationLabel).toBe('Port Harcourt, Nigeria');
@@ -441,17 +517,20 @@ describe('Apify approval, provenance, refresh and publication', () => {
     await feed([{ ...item(), title: 'Senior Backend Platform Engineer' }]);
     const imported = await run();
     expect(imported.imported).toBe(0);
-    expect((await ctx.db.select().from(s.jobs))).toHaveLength(1);
-    expect((await ctx.db.select().from(s.mappings))).toHaveLength(0);
+    expect(await ctx.db.select().from(s.jobs)).toHaveLength(1);
+    expect(await ctx.db.select().from(s.mappings)).toHaveLength(0);
     const [remaining] = await ctx.db.select().from(s.jobs);
     expect(remaining.id).toBe(legacy.id);
     expect(remaining.sourceOwnerId).toBeNull();
     expect(remaining.status).toBe('pending');
-    expect((await ctx.db.select().from(s.ingestionErrors)).some(
-      (row) => row.stage === 'provenance' &&
-        row.reason.includes('AMBIGUOUS_LEGACY_OWNER'),
-    )).toBe(true);
-    expect((await ctx.db.select().from(s.sources).where(eq(s.sources.id, source.id)))[0].approvalStatus).toBe('approved');
+    expect(
+      (await ctx.db.select().from(s.ingestionErrors)).some(
+        (row) => row.stage === 'provenance' && row.reason.includes('AMBIGUOUS_LEGACY_OWNER'),
+      ),
+    ).toBe(true);
+    expect(
+      (await ctx.db.select().from(s.sources).where(eq(s.sources.id, source.id)))[0].approvalStatus,
+    ).toBe('approved');
   });
 
   it('does not let an actor rename or take over another employer', async () => {
@@ -459,7 +538,7 @@ describe('Apify approval, provenance, refresh and publication', () => {
     await run();
     await feed([{ ...item(), organization: 'Impersonating Organization' }]);
     expect((await run()).awaitingApproval).toBe(1);
-    expect((await ctx.db.select().from(s.jobs))).toHaveLength(1);
+    expect(await ctx.db.select().from(s.jobs)).toHaveLength(1);
     expect((await ctx.db.select().from(s.employers))[0].name).toBe(companyName);
   });
 
@@ -468,7 +547,7 @@ describe('Apify approval, provenance, refresh and publication', () => {
     await authorize();
     await feed([{ ...item(), title: '', description_html: '' }]);
     expect((await run()).imported).toBe(0);
-    expect((await ctx.db.select().from(s.jobs))).toHaveLength(0);
+    expect(await ctx.db.select().from(s.jobs)).toHaveLength(0);
   });
 
   it('keeps auto-publish disabled sources pending even when ingestion succeeds', async () => {

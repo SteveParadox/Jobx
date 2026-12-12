@@ -29,7 +29,9 @@
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
     "mailbox": "node --env-file-if-exists=.env --import tsx scripts/mailbox.ts",
     "documents:scan": "node --env-file-if-exists=.env --import tsx scripts/scan-resumes.ts",
-    "validate:env": "node --env-file-if-exists=.env --import tsx scripts/validate-env.ts"
+    "validate:env": "node --env-file-if-exists=.env --import tsx scripts/validate-env.ts",
+    "production:setup": "node scripts/setup-production.mjs",
+    "production:backup": "sh scripts/backup-production.sh"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1010.0",
@@ -43,18 +45,18 @@
     "clsx": "2.1.1",
     "csv-parse": "^7.0.3",
     "drizzle-orm": "0.45.4",
-    "fast-xml-parser": "^5.11.2",
+    "fast-xml-parser": "5.12.1",
     "he": "^2.0.0",
     "i18n-iso-countries": "^7.14.0",
     "ioredis": "^5.10.0",
     "ipaddr.js": "^2.5.0",
     "jose": "^6.2.1",
     "lucide-react": "^1.31.0",
-    "next": "16.4.2",
+    "next": "16.4.6",
     "pg": "^8.16.3",
     "playwright": "^1.64.1",
-    "react": "19.2.6",
-    "react-dom": "19.2.6",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
     "robots-parser": "^3.0.1",
     "sanitize-html": "^2.17.0",
     "stripe": "^22.0.0",
@@ -74,13 +76,14 @@
     "@types/sanitize-html": "^2.16.0",
     "drizzle-kit": "^0.31.10",
     "eslint": "9.39.4",
-    "eslint-config-next": "16.4.2",
+    "eslint-config-next": "16.4.6",
     "prettier": "^3.8.1",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
     "vitest": "^4.1.0"
   },
   "overrides": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "css-what": "^8.1.0"
   }
 }

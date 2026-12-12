@@ -72,6 +72,8 @@ Unit/integration tests run actual PostgreSQL SQL and migrations with PGlite, inc
 
 ## Documentation
 
+- [Low-cost production VPS setup](docs/PRODUCTION_VPS.md): HTTPS, web/worker, PostgreSQL, Redis, configuration generation and backups.
+
 - [Architecture](docs/ARCHITECTURE.md) · [Local development](docs/LOCAL_DEVELOPMENT.md)
 - [Database](docs/DATABASE.md) · [Deployment](docs/DEPLOYMENT.md)
 - [Job ingestion](docs/JOB_INGESTION.md) · [SEO](docs/SEO.md) · [Search](docs/SEARCH.md) · [Federated job search](docs/FEDERATED_JOB_SEARCH.md)

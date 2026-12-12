@@ -58,7 +58,7 @@ export function Footer() {
           <Link href="/help">Help center</Link>
         </div>
         <div>
-          <h2>CareerAtlas</h2>
+          <h2>{brand.name}</h2>
           <Link href="/about">About us</Link>
           <Link href="/contact">Contact</Link>
           <Link href="/trust">Trust & safety</Link>

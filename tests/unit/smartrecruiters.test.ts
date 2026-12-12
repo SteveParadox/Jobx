@@ -5,32 +5,50 @@ import type { SourceContext, SourceResponse } from '../../src/integrations/sourc
 
 function sourceContext(totalFound = 1, maxPages = 2) {
   let calls = 0;
-  const records = [{
-    id: '42', name: 'Medical Laboratory Scientist',
-    location: { country: 'NG', city: 'Lagos', remote: true },
-  }];
+  const records = [
+    {
+      id: '42',
+      name: 'Medical Laboratory Scientist',
+      location: { country: 'NG', city: 'Lagos', remote: true },
+    },
+  ];
   const detail = {
-    id: '42', name: 'Medical Laboratory Scientist', active: true,
+    id: '42',
+    name: 'Medical Laboratory Scientist',
+    active: true,
     applyUrl: 'https://jobs.smartrecruiters.com/example/42',
     releasedDate: '2026-11-01T00:00:00Z',
     location: { country: 'NG', city: 'Lagos', remote: true },
-    jobAd: { sections: {
-      jobDescription: { text: 'Join a medical diagnostics team performing clinical laboratory tests and reviewing validated reports for medical decisions.' },
-      qualifications: { text: 'Laboratory science qualification with relevant diagnostic experience and strong attention to detail.' },
-    } },
+    jobAd: {
+      sections: {
+        jobDescription: {
+          text: 'Join a medical diagnostics team performing clinical laboratory tests and reviewing validated reports for medical decisions.',
+        },
+        qualifications: {
+          text: 'Laboratory science qualification with relevant diagnostic experience and strong attention to detail.',
+        },
+      },
+    },
   };
   const request = async (url: string): Promise<SourceResponse> => {
     calls++;
     return {
-      url, status: 200, headers: new Headers({ 'Content-Type': 'application/json' }),
-      body: url.includes('/postings/') ? JSON.stringify(detail) : JSON.stringify({
-        content: records,
-        totalFound,
-      }),
+      url,
+      status: 200,
+      headers: new Headers({ 'Content-Type': 'application/json' }),
+      body: url.includes('/postings/')
+        ? JSON.stringify(detail)
+        : JSON.stringify({
+            content: records,
+            totalFound,
+          }),
     };
   };
   const context = {
-    source: { boardToken: 'example', endpointUrl: 'https://api.smartrecruiters.com/v1/companies/example/postings' },
+    source: {
+      boardToken: 'example',
+      endpointUrl: 'https://api.smartrecruiters.com/v1/companies/example/postings',
+    },
     config: { maxRequests: 20, maxPages, pageSize: 10 },
     request,
     checkCancelled: async () => {},
@@ -41,7 +59,8 @@ function sourceContext(totalFound = 1, maxPages = 2) {
 describe('SmartRecruiters approved ATS source', () => {
   it('recognizes employer board URLs without granting permission', () => {
     expect(detectAts('https://jobs.smartrecruiters.com/example/42')).toEqual({
-      provider: 'smartrecruiters', boardToken: 'example',
+      provider: 'smartrecruiters',
+      boardToken: 'example',
     });
     expect(detectAts('https://evil.example/jobs')).toBeNull();
   });

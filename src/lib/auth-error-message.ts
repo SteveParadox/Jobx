@@ -1,7 +1,10 @@
 /** Keep provider error strings out of the UI and map known codes to actionable copy. */
 export function authErrorMessage(code: string | null): string {
   if (!code) return '';
-  const normalized = code.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  const normalized = code
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
 
   switch (normalized) {
     case 'signup_disabled':

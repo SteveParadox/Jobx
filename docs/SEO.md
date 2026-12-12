@@ -1,5 +1,7 @@
 # Technical SEO
 
+Shared public metadata includes canonical HTTPS URLs, Open Graph and large-image Twitter previews from `/social-image`. The image uses runtime branding and is served without database access. The home page identifies the site and publisher with linked `WebSite`/`Organization` entities. Support pages and editorial authors respect `SITE_NAME`. Repeated detail/metadata reads share request-scoped React cache entries without caching records across requests. Non-production robots explicitly disallow crawling in addition to the noindex response headers. Worldwide remote jobs are included in job sitemaps when the remaining eligibility requirements hold; unknown or unsupported country claims are excluded.
+
 ## Indexability policy
 
 Public descriptions and search results are rendered as server HTML. Jobs use `/job/:uuid/:current-slug`; obsolete slugs permanently redirect to the current canonical path. A title correction preserves the stored slug and URL; future original posting dates cannot be published or emitted in schema/sitemaps. Search/filter/sort pages and account/admin pages use explicit noindex metadata. Staging, test and development also send `X-Robots-Tag: noindex, nofollow` across all routes. Robots exclusions complement these directives and are not the sole protection.

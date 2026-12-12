@@ -14,7 +14,12 @@ export function SearchHistoryRecorder({ filters }: { filters: SearchFilters }) {
       headers: { 'Content-Type': 'application/json' },
       body: criteria,
     })
-      .then((response) => setError(!response.ok))
+      .then(async (response) => {
+        // Drain the small response so the request completes even when callers
+        // only need its status (including browser network observers).
+        await response.arrayBuffer();
+        setError(!response.ok);
+      })
       .catch(() => setError(true));
   }, [criteria]);
   return error ? (

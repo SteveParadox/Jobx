@@ -2,6 +2,8 @@ node_modules/
 .next/
 .env*
 !.env.example
+!.env.production.example
+backups/
 coverage/
 playwright-report/
 test-results/

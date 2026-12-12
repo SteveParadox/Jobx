@@ -25,7 +25,10 @@ async function handler(req: Request) {
       // without logging request bodies, cookies, bearer tokens or user emails.
       if (env.APP_ENV !== 'development') return;
       const failure = error instanceof Error ? error : undefined;
-      const frames = failure?.stack?.split('\n').slice(1, 7).map((line) => line.trim());
+      const frames = failure?.stack
+        ?.split('\n')
+        .slice(1, 7)
+        .map((line) => line.trim());
       console.error('[auth-debug]', {
         stage,
         type: failure?.name ?? 'unknown',
